@@ -1,0 +1,11 @@
+﻿{
+    "id":  "ExchangeExtension",
+    "displayName":  "金融监管与证券法规 / Financial Regulation \u0026 Securities Law",
+    "author":  "大a掌舵人",
+    "version":  "0.8.1",
+    "description":  "Financial regulation for the exchange: price limits, trading halts, circuit breakers, stamp duty, leverage caps, policy announcements, inflation control, local company IPOs and a speculation crackdown with asset confiscation.",
+    "isCodeMod":  true,
+    "dependencies":  [
+                         "FinanceExchange"
+                     ]
+}

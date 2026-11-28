@@ -1,0 +1,27 @@
+DomainSmokeTests.cs(7216,14): warning CS0219: 变量“wasActive”已赋值，但其值从未使用过
+DomainSmokeTests.cs(7489,16): warning CS0219: 变量“lastDay”已赋值，但其值从未使用过
+DomainSmokeTests.cs(9861,14): warning CS0219: 变量“sawPaid”已赋值，但其值从未使用过
+[futures-index] 一拍之后：股票指数=1004.6024（成分 14） 期货指数=1012.1093（成分 5）
+[futures-index] 期货×3 之后：股票指数=1004.6024400891384（变动前 1004.6024400891384） 期货指数=3036.3278（变动前 1012.1093）
+[futures-index] 股票腰斩之后：股票指数=502.3012（变动前 1004.6024） 期货指数=3036.3278496943681（变动前 3036.3278496943681）
+Loan book sync: entries=1 bookTotal=12500 aggregate=12500 index=0/2
+Loan book sync: entries=1 bookTotal=0 aggregate=0 index=0/1
+Loan book sync: entries=1 bookTotal=0 aggregate=0 index=0/1
+Loan book sync: entries=1 bookTotal=0 aggregate=0 index=0/1
+Loan book sync: entries=1 bookTotal=0 aggregate=0 index=0/1
+Merger share sync: day=1 ratio=0.337723 acquirerCitizens=29592.67 acquirerQty=29592.67 targetCitizens=31489.88 targetQty=31489.88 converted=10634.86 expected=40227.536733
+  [事件放量] 一拍成交量 143786 → 393838 股（2.739 倍；系数口径 2.793）
+  [期权规则] ATM 20 天（日波动 2% ? 年化 31.7%）：认购 1.427 · 认沽 1.427 · 平价差 0 · 3 张结算 1500.00
+  [期权接线] 买 5 张 0.90 档认购：权利金 2995.00 · 20 天后到期价 41.9622 · 赔付 3501.12 · 净盈亏 506.12 · 缺口 0.00
+  [期权链] 60 行 · 样例 CPA CALL K=41.47 mid=6.765 ask=6.9 bid=6.63 年化波动=82.5% · 最多买 100 张
+  [期权存档] 3 张认沽往返保留：行权价 42.72 · 开仓第 0 天 · 权利金 1905.00 · 旧档 null 退化正常
+  [期权边界] 档位越界 / 0 张 / 超额 / 标的不存在 / 资金不足 全部拦下，且状态零改动
+  [期权平仓] 买 5 张 @ 1940.00 → 平 2 张收回 746.00 → 平 3 张收回 1119.00 · 合计收回 1865.00（亏 75.00，即买卖价差）
+  [季度财报] 基准 EPS 2.2 · 预告 2.248~2.748（中值 2.498）· 实际 2.321 · surprise -7.1% ? 估值 ×0.9681 · 不及预期 · P/E 4.3
+  [财报落地] 31 天披露 12 条：EDF 实际 2.478 · 预告 2.55 · surprise -2.8% · 估值 ×0.9872（符合预期）
+  [两融规则] 2x 名义 100 ? 借 50 · 每日利息 0.011111（360 天 4）· 强平跌幅 35% · 1x 仓无负债不强平
+System.InvalidOperationException: 两融：建仓当天还没到日结，累计利息必须为 0
+   在 DomainSmokeTests.Assert(Boolean condition, String message)
+   在 DomainSmokeTests.TestFinanceInterestSettle()
+   在 DomainSmokeTests.Run()
+   在 DomainSmokeTests.Main()

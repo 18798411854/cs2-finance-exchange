@@ -1,0 +1,13 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><style>body{margin:0}#box{height:123px}</style></head>
+<body>
+<div id="box">x</div>
+<pre id="result">PENDING</pre>
+<script>
+  var r = document.getElementById("box").getBoundingClientRect();
+  document.getElementById("result").textContent =
+    "RESULT h=" + r.height + " innerH=" + window.innerHeight + " innerW=" + window.innerWidth;
+</script>
+</body>
+</html>

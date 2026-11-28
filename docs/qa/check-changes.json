@@ -1,0 +1,58 @@
+{
+  "format": "docx",
+  "verdict": "pass",
+  "checks": [
+    {
+      "id": "package",
+      "status": "pass"
+    },
+    {
+      "id": "contains",
+      "status": "pass",
+      "text": "\u8d28\u91cf\u6570\u636e\uff08\u53ef\u590d\u6838\uff09"
+    },
+    {
+      "id": "contains",
+      "status": "pass",
+      "text": "6419"
+    }
+  ],
+  "summary": {
+    "paragraphs": 256,
+    "tables": [
+      {
+        "rows": 26,
+        "columns": 3
+      },
+      {
+        "rows": 4,
+        "columns": 3
+      },
+      {
+        "rows": 25,
+        "columns": 4
+      },
+      {
+        "rows": 7,
+        "columns": 2
+      }
+    ],
+    "sections": [
+      {
+        "page_twips": {
+          "w": "11906",
+          "h": "16838"
+        },
+        "margins_twips": {
+          "top": "1440",
+          "right": "1440",
+          "bottom": "1440",
+          "left": "1440",
+          "header": "850",
+          "footer": "850",
+          "gutter": "0"
+        }
+      }
+    ]
+  }
+}

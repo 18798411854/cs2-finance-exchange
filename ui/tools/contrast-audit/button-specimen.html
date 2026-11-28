@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>action button specimen</title>
+    <!--
+      Pixel specimen for the "modifier class without its base class" defect in
+      ExchangeExtension RegulationTab (停牌 button).
+
+      It loads the REAL built stylesheet and resolves the css-loader hashed class names
+      from that stylesheet's own CSSOM, then renders the two class combinations that
+      React produced before / after the fix:
+
+        left  = class="actionButtonMuted_xxx"            (the defect: no base class)
+        right = class="actionButton_yyy actionButtonMuted_xxx"
+
+      No layout or colour is invented here: every declaration comes from the built CSS.
+      Usage: button-specimen.html?css=../../subprojects/ExchangeExtension/tools/panel-measure/build/measure.css
+    -->
+    <script>
+      var q = new URLSearchParams(location.search);
+      var css = q.get("css");
+      if (css) document.write('<link rel="stylesheet" href="' + css + '">');
+    </script>
+    <style>
+      html, body { margin: 0; padding: 0; background: #14181c; }
+      body { font-family: sans-serif; }
+    </style>
+  </head>
+  <body>
+    <div id="mount" style="display:inline-block; padding:18px; background:#1a1f24;"></div>
+    <script>
+      function resolveNames() {
+        var base = null;
+        var muted = null;
+        var sheets = document.styleSheets;
+        for (var s = 0; s < sheets.length; s++) {
+          var rules;
+          try { rules = sheets[s].cssRules; } catch (e) { continue; }
+          for (var i = 0; i < rules.length; i++) {
+            var sel = rules[i].selectorText || "";
+            var m;
+            m = /\.(actionButtonMuted_[A-Za-z0-9_-]+)/.exec(sel);
+            if (m) muted = m[1];
+            m = /\.(actionButton_[A-Za-z0-9_-]+)/.exec(sel);
+            if (m) base = m[1];
+          }
+        }
+        return { base: base, muted: muted };
+      }
+
+      var names = resolveNames();
+      var mount = document.getElementById("mount");
+      if (!names.base || !names.muted) {
+        mount.textContent = "class names not found: " + JSON.stringify(names);
+      } else {
+        var gap = document.createElement("div");
+        gap.style.display = "flex";
+        gap.style.alignItems = "center";
+        gap.style.gap = "18px";
+
+        var before = document.createElement("button");
+        before.className = names.muted;
+        before.textContent = "停牌";
+
+        var after = document.createElement("button");
+        after.className = names.base + " " + names.muted;
+        after.textContent = "停牌";
+
+        gap.appendChild(before);
+        gap.appendChild(after);
+        mount.appendChild(gap);
+        document.title = "SPECIMEN_READY " + JSON.stringify(names);
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,529 @@
+/*!**************************************************************************************************************!*\
+  !*** css ../../node_modules/css-loader/dist/cjs.js??ruleSet[1].rules[1].use[1]!../../src/citizen/styles.css ***!
+  \**************************************************************************************************************/
+/*
+ * 布局注意：CS2 的 cohtml/Gameface 引擎不支持 CSS Grid（display:grid / grid-template-* /
+ * 1fr / minmax() / repeat()）、min()/max()/clamp()、:disabled 伪类、align-self 与 font 简写。
+ * 本文件统一使用 Flexbox 实现布局；比例列用 flex-grow 权重近似，禁用态用类名表达。
+ */
+
+.launcher_UnI {
+  position: fixed;
+  left: 38px;
+  bottom: 155px;
+  z-index: 82;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-height: 71px;
+  padding: 10px 20px 10px 10px;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  background: #1a1f24;
+  color: #e6e9ec;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  font-family: inherit;
+  font-size: 21px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.launcherMark_JNo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 50px;
+  border-radius: 4px;
+  background: #3d7eff;
+  color: #ffffff;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.panel_ysd {
+  position: fixed;
+  left: 40px;
+  bottom: 149px;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  width: 963px;
+  height: 1215px;
+  max-width: 60vw;
+  max-height: 82vh;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  background: #14181c;
+  color: #e6e9ec;
+}
+
+.header_OEy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  width: 100%;
+}
+
+.identityButton_lmn {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: 15px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #e6e9ec;
+  text-align: left;
+  cursor: pointer;
+}
+
+.avatar_qes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 61px;
+  height: 61px;
+  border-radius: 4px;
+  background: #3d7eff;
+  color: #ffffff;
+  font-size: 29px;
+  font-weight: 700;
+}
+
+.identityText__RS {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 3px;
+  min-width: 0;
+}
+
+.identityText__RS strong {
+  overflow: hidden;
+  font-size: 29px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.identityText__RS small {
+  overflow: hidden;
+  color: #8b949e;
+  font-size: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerNetWorth_A7M {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 3px;
+  min-width: 199px;
+  text-align: right;
+}
+
+.headerNetWorth_A7M span {
+  color: #8b949e;
+  font-size: 18px;
+  text-transform: uppercase;
+}
+
+.headerNetWorth_A7M strong {
+  font-size: 25px;
+  font-weight: 700;
+}
+
+/* 面板主体：意识区 / 资产网格 / 现金流条 / 标签页 / 列表 / 页脚，列表区占满剩余高度 */
+.layout_ayX {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.awarenessSection_Pha {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 14px;
+  padding: 19px 24px;
+  border-bottom: 1px solid #262c33;
+}
+
+/* 三列权重 1.4 : 1 : 1（等价于原来的 1.4fr 1fr 1fr） */
+.awarenessHeader_MF6 {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.awarenessHeader_MF6 > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  gap: 3px;
+  min-width: 0;
+}
+
+.awarenessHeader_MF6 > div:first-child {
+  flex-grow: 1.4;
+}
+
+.awarenessHeader_MF6 > div:last-child {
+  text-align: right;
+}
+
+.awarenessHeader_MF6 span,
+.balanceStat_NPw span {
+  color: #8b949e;
+  font-size: 15px;
+  text-transform: uppercase;
+}
+
+.awarenessHeader_MF6 strong {
+  font-size: 23px;
+}
+
+.awarenessTrack_KYx {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #262c33;
+}
+
+.awarenessFill_hrJ {
+  display: block;
+  height: 100%;
+  background: #7d8794;
+}
+
+/* 三列资产网格：等分两行，用 1px 间隙露出底色形成分隔线 */
+.balanceGrid_MuX {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 1px;
+  background: #262c33;
+}
+
+.balanceStat_NPw {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  box-sizing: border-box;
+  width: 33.333%;
+  gap: 5px;
+  min-width: 0;
+  padding: 18px 20px;
+  background: #1a1f24;
+}
+
+.balanceStat_NPw strong {
+  overflow: hidden;
+  font-size: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cashflowStrip_SL7 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 18px;
+  padding: 14px 20px;
+  border-bottom: 1px solid #262c33;
+  color: #8b949e;
+  font-size: 18px;
+}
+
+.cashflowStrip_SL7 strong {
+  color: #e6e9ec;
+}
+
+.tabs_eJz {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  height: 64px;
+  gap: 5px;
+  padding: 9px 18px;
+  border-bottom: 1px solid #262c33;
+}
+
+.tabs_eJz button {
+  flex: 1 1 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #8b949e;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs_eJz button.tabActive_ytF {
+  border-bottom-color: #3d7eff;
+  color: #e6e9ec;
+}
+
+.body_bp9 {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.scroll_Sen {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  /* 横向兜底：表格最小宽 855px（见 .table），1280 档面板内宽只有 735px。
+     没有它时整行画到面板外（实测 row scrollW=886 clientW=735）⇒ 盈亏列不可见。 */
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+.table_ujx {
+  width: 100%;
+  /* 7 列固定宽 + 列间距 + 行内边距的真实需求（实测 916px 才不被挤压）。
+     窄面板下让它保持这个最小宽、由 .scroll 横向滚动，而不是把数字挤成竖排/画到框外。 */
+  min-width: 920px;
+}
+
+.row_ORS {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 63px;
+  padding: 0 20px;
+  border-bottom: 1px solid #262c33;
+  color: #e6e9ec;
+  font-size: 19px;
+}
+
+.row_ORS > span,
+.row_ORS > strong {
+  flex: none;
+}
+
+/* 持仓行：合约（自适应，权重 1.35）+ 40 / 48 / 72 / 72 / 92 / 92 */
+.positionRow_rAt > span:first-child {
+  flex: 1.35 1 0;
+  min-width: 81px;
+}
+
+.positionRow_rAt > span:nth-child(2) {
+  width: 68px;
+}
+
+.positionRow_rAt > span:nth-child(3) {
+  width: 81px;
+}
+
+.positionRow_rAt > span:nth-child(4) {
+  width: 121px;
+  text-align: right;
+}
+
+.positionRow_rAt > span:nth-child(5) {
+  width: 121px;
+  text-align: right;
+}
+
+/* 市值 / 盈亏：`$1,234,567,890.12` 在 19px 字号下实测 158px，
+   155px 的列宽会溢出到隔壁列（实测 span scrollW=158 clientW=155）⇒ 170px。 */
+.positionRow_rAt > span:nth-child(6) {
+  width: 170px;
+  text-align: right;
+}
+
+.positionRow_rAt > span:nth-child(7) {
+  width: 170px;
+  text-align: right;
+}
+
+/* 成交行：58 + 合约（自适应）+ 50 / 42 / 48 / 72 / 92 */
+.tradeRow_vKa > span:first-child,
+.tradeRow_vKa > strong:first-child {
+  width: 98px;
+}
+
+.tradeRow_vKa > span:nth-child(2),
+.tradeRow_vKa > strong:nth-child(2) {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tradeRow_vKa > span:nth-child(3) {
+  width: 85px;
+}
+
+.tradeRow_vKa > span:nth-child(4) {
+  width: 71px;
+}
+
+.tradeRow_vKa > span:nth-child(5) {
+  width: 81px;
+  text-align: right;
+}
+
+.tradeRow_vKa > span:nth-child(6) {
+  width: 121px;
+  text-align: right;
+}
+
+.tradeRow_vKa > span:nth-child(7) {
+  width: 155px;
+  text-align: right;
+}
+
+/* 资产 / 收支行：名称自适应 + 数值固定 */
+.simpleRow_yKI {
+  align-items: center;
+  min-height: 78px;
+}
+
+.simpleRow_yKI .cellLabel_z2V {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 3px;
+  min-width: 0;
+}
+
+.simpleRow_yKI > span:last-child {
+  flex: none;
+}
+
+/* 负债行：名称自适应 + 110px 金额 + 58px 利率 */
+.liabilityRow_kYU .cellLabel_z2V {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 3px;
+  min-width: 0;
+}
+
+.liabilityRow_kYU > span:nth-child(2) {
+  flex: none;
+  width: 185px;
+  text-align: right;
+}
+
+.liabilityRow_kYU > span:nth-child(3) {
+  flex: none;
+  width: 98px;
+  text-align: right;
+}
+
+.head_AWq {
+  min-height: 49px;
+  color: #7d8794;
+  font-size: 15px;
+  text-transform: uppercase;
+}
+
+.symbolCell_eVm {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.symbolCell_eVm strong,
+.simpleRow_yKI strong,
+.liabilityRow_kYU strong {
+  font-size: 19px;
+}
+
+.symbolCell_eVm small,
+.simpleRow_yKI small,
+.liabilityRow_kYU small {
+  display: block;
+  overflow: hidden;
+  color: #7d8794;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.positive_RCC {
+  color: #f7646a !important;
+}
+
+.negative_TIV {
+  color: #2fa84f !important;
+}
+
+.empty_m3X {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 236px;
+  color: #7d8794;
+  font-size: 19px;
+}
+
+.footer_nUl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 18px;
+  height: 48px;
+  padding: 0 20px;
+  border-top: 1px solid #262c33;
+  color: #7d8794;
+  font-size: 15px;
+}
+
+.footer_nUl span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1180px) {
+  /* 原先的 min(540px, 54vw) 不可用，改为固定宽度 */
+  .panel_ysd {
+    width: 911px;
+  }
+
+  /* 资产网格由 3 列变 2 列 */
+  .balanceStat_NPw {
+    width: 50%;
+  }
+}
+
+/* =====================================================================
+   0.5.5 · 视觉收敛（同主模组）：只改颜色 / 字重 / 行距 / 圆角 / 阴影，
+   不改变任何布局几何。
+   ===================================================================== */
+
+/* 表格行距 1.35。 */
+.row_ORS,
+.head_AWq {
+  line-height: 1.35;
+}
+
+/* 资产格用底色差区分（网格本来就靠 1px 间隙露底色）。 */
+.balanceStat_NPw {
+  background: #1a1f24;
+}
+
+/* 说明性文字行距 1.5。 */
+.empty_m3X,
+.footer_nUl,
+.cashflowStrip_SL7 {
+  line-height: 1.5;
+}
+

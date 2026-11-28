@@ -1,0 +1,1 @@
+{"tier":"1250x705","viewport":{"width":1250,"height":705},"assertions":4,"failed":0,"failures":[],"scenarios":["full/tab:持仓12","full/tab:资产","full/tab:收支","full/tab:负债","full/tab:交易","sparse/tab:持仓0","sparse/tab:资产","sparse/tab:收支","sparse/tab:负债","sparse/tab:交易"],"violations":[],"diag":[],"info":{"ellipsis":67},"total":67}

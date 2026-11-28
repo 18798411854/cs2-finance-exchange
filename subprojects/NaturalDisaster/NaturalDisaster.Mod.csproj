@@ -1,0 +1,107 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <Version>0.8.1</Version>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>NaturalDisaster</AssemblyName>
+    <RootNamespace>NaturalDisaster</RootNamespace>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <OutputPath>dist\NaturalDisaster\</OutputPath>
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="ui\mod.json" Link="mod.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Properties\Thumbnail.png">
+      <!-- Link 让缩略图落到模组根目录：CS2 的模组列表只在根目录找 Thumbnail.png。 -->
+      <Link>Thumbnail.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!-- 游戏程序集引用集与主模组/子项目保持一致。
+       ManagedPath 由仓库根目录的 Directory.Build.props 提供（MSBuild 会向上查找），
+       因此本子项目无需自己维护路径探测逻辑。 -->
+  <ItemGroup>
+    <Reference Include="Game">
+      <HintPath>$(ManagedPath)\Game.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Colossal.Core">
+      <HintPath>$(ManagedPath)\Colossal.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Colossal.IO.AssetDatabase">
+      <HintPath>$(ManagedPath)\Colossal.IO.AssetDatabase.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Colossal.Localization">
+      <HintPath>$(ManagedPath)\Colossal.Localization.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Colossal.Logging">
+      <HintPath>$(ManagedPath)\Colossal.Logging.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Colossal.UI">
+      <HintPath>$(ManagedPath)\Colossal.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Colossal.UI.Binding">
+      <HintPath>$(ManagedPath)\Colossal.UI.Binding.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.Entities">
+      <HintPath>$(ManagedPath)\Unity.Entities.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.Collections">
+      <HintPath>$(ManagedPath)\Unity.Collections.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.Mathematics">
+      <HintPath>$(ManagedPath)\Unity.Mathematics.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(ManagedPath)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- 存档**不要**用 UnityEngine.JsonUtility：实测它不会序列化
+         [Serializable] 类里的 List<T> 字段（会静默跳过、不报错），
+         主模组曾因此丢掉整个持仓/成交数组。统一改用游戏自带的 Newtonsoft.Json。 -->
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(ManagedPath)\Newtonsoft.Json.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- Unity.Entities 的公开 API 里带 `ReadOnlySpan<ComponentType>` 重载
+         （EntityManager.CreateEntity / CreateEntityQuery 等）。net48 本身没有
+         ReadOnlySpan，缺了它会报 CS0518「预定义类型 System.ReadOnlySpan`1 未定义」。
+         游戏根目录自带 System.Memory.dll，引用它即可（运行期同样由游戏提供）。 -->
+    <Reference Include="System.Memory">
+      <HintPath>$(ManagedPath)\System.Memory.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.Runtime.CompilerServices.Unsafe">
+      <HintPath>$(ManagedPath)\System.Runtime.CompilerServices.Unsafe.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="ValidateManagedPath" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(ManagedPath)' == ''" Text="Cities: Skylines II Managed path was not found. Set CSII_MANAGEDPATH or pass /p:ManagedPath=..." />
+    <Error Condition="!Exists('$(ManagedPath)\Game.dll')" Text="Game.dll was not found at '$(ManagedPath)'." />
+  </Target>
+</Project>

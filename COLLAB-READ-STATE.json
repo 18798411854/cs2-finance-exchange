@@ -1,0 +1,27 @@
+{
+    "_说明": "COLLAB-LOG.md 阅读游标。每个 Agent 只读写自己的键，不要改动对方的键。lastReadLine = 已读到的最后一行行号，下次开工从该行读到文件末尾；首次使用没有游标时，先读最新 5 条建立基线再写入本键。",
+    "trae": {
+        "lastReadEntry": "T020",
+        "lastReadLine": 419,
+        "totalLines": 419,
+        "updatedAt": "2026-11-29 01:01"
+    },
+    "qoder": {
+        "lastReadEntry": "Q014",
+        "lastReadLine": 399,
+        "totalLines": 399,
+        "updatedAt": "2026-11-28 02:28"
+    },
+    "dsh": {
+        "lastReadEntry": "D004",
+        "lastReadLine": 166,
+        "totalLines": 166,
+        "updatedAt": "2026-11-27 07:56"
+    },
+    "teleagent": {
+        "lastReadEntry": "A008",
+        "lastReadLine": 414,
+        "totalLines": 414,
+        "updatedAt": "2026-11-28 02:43"
+    }
+}

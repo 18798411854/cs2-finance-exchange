@@ -1,0 +1,88 @@
+{
+  "format": "docx",
+  "verdict": "pass",
+  "checks": [
+    {
+      "id": "package",
+      "status": "pass"
+    },
+    {
+      "id": "contains",
+      "status": "pass",
+      "text": "\u5929\u9645\u7ebf\u91d1\u878d\u4ea4\u6613\u6240"
+    },
+    {
+      "id": "contains",
+      "status": "pass",
+      "text": "\u96c6\u5408\u7ade\u4ef7"
+    },
+    {
+      "id": "contains",
+      "status": "pass",
+      "text": "\u574f\u8d26\u6838\u9500"
+    },
+    {
+      "id": "contains",
+      "status": "pass",
+      "text": "29 \u6761"
+    }
+  ],
+  "summary": {
+    "paragraphs": 267,
+    "tables": [
+      {
+        "rows": 5,
+        "columns": 3
+      },
+      {
+        "rows": 8,
+        "columns": 2
+      },
+      {
+        "rows": 5,
+        "columns": 2
+      },
+      {
+        "rows": 9,
+        "columns": 3
+      },
+      {
+        "rows": 6,
+        "columns": 2
+      },
+      {
+        "rows": 5,
+        "columns": 3
+      },
+      {
+        "rows": 4,
+        "columns": 3
+      },
+      {
+        "rows": 5,
+        "columns": 2
+      },
+      {
+        "rows": 6,
+        "columns": 2
+      }
+    ],
+    "sections": [
+      {
+        "page_twips": {
+          "w": "11906",
+          "h": "16838"
+        },
+        "margins_twips": {
+          "top": "1440",
+          "right": "1440",
+          "bottom": "1440",
+          "left": "1440",
+          "header": "850",
+          "footer": "850",
+          "gutter": "0"
+        }
+      }
+    ]
+  }
+}

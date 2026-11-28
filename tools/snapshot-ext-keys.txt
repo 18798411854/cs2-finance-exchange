@@ -1,0 +1,333 @@
+# Snapshot contract -- optional extension keys (strategy B, decided 2026-11-04).
+#
+# WHY THIS FILE EXISTS
+#   The snapshot contract used to be a single frozen set (401 keys). Every new
+#   gameplay feature needed a new key, and every new key failed
+#   tools\verify-snapshot.ps1 and forced a full baseline re-run. That made
+#   "add a feature" cost as much as "change the architecture".
+#
+# THE RULE (B)
+#   - Core area: exactly the keys listed in verify-snapshot.ps1 ($expected).
+#     Count must stay 401. Removing or renaming a core key is still a FAIL.
+#   - Extension area: everything under the single top-level "ext" object.
+#     Keys listed HERE may be written by the writer without touching $expected,
+#     and they are NOT counted in the 401.
+#   - "ext" itself is always allowed and never counted.
+#
+# HOW TO ADD AN EXTENSION KEY
+#   1. Write it under the top-level "ext" object in ExchangeSnapshotWriter.cs.
+#   2. Append the key name below, one per line (an inline "# note" is allowed).
+#   3. Declare it in ui\src\exchange\types.ts (the types.ts warning still applies).
+#   Nothing else: no baseline re-run, no 401 edit.
+#
+# DO NOT put per-asset arrays here without a cap -- an unbounded array inside
+# ext.* still costs per-request payload even though it no longer breaks the
+# contract. Cap it in the writer (top N by value) the way institutions[] does.
+#
+# CONVENTION
+#   - one key per line, exact PropertyName() literal, no quotes
+#   - "#" starts a comment (full-line or trailing)
+#   - keep this file ASCII-only (same reason as the script: PS 5.1 reads
+#     BOM-less UTF-8 as GBK and mangles non-ASCII)
+# --- ext 区的全局「当前游戏日索引」（T-20261106-015, 2026-11-06）---
+# 供前端算冷却/已持天数（董事席位 nextReadyDay、大宗锁定期到期日等）。
+# 走 ext 不占 401 核心；取代过去各 Panel 里的 `currentDay={0}` 硬编码。
+currentDay
+
+# --- policy evaluation (first batch item 2): 1 array key + 12 per-row keys ---
+policyImpact
+policyKey
+policyLabel
+policyValue
+policyDay
+policyDaysBefore
+policyDaysAfter
+policyVolumeBefore
+policyVolumeAfter
+policyVolatilityBefore
+policyVolatilityAfter
+policyVolumeChange
+policyVolatilityChange
+lastCapitalActionStatus
+dividends
+dividendDay
+dividendAssetId
+dividendSymbol
+dividendPerShare
+dividendPlayerCash
+dividendCitizenCash
+dividendPriceBefore
+dividendPriceAfter
+mergerArbitrage
+mergerProposalId
+mergerTargetId
+mergerTargetSymbol
+mergerAcquirerName
+mergerStandalonePrice
+mergerOfferPrice
+mergerQuotePrice
+mergerProbability
+mergerSpreadPercent
+mergerDaysElapsed
+mergerDaysRemaining
+# --- options (new gameplay): 1 array key + 12 per-row keys + 3 totals ---
+options
+optionAssetId
+optionSymbol
+optionIsCall
+optionStrike
+optionContracts
+optionOpenedDay
+optionExpiryDay
+optionRemainingDays
+optionPremiumPaid
+optionMarkValue
+optionPnl
+optionIntrinsic
+optionTotalPremiumIn
+optionTotalPayoutOut
+optionShortfall
+# --- option chain (what you can buy): 1 array key + 15 per-row keys ---
+# 4 names (optionIsCall / optionStrike / optionRemainingDays / optionIntrinsic)
+# are shared with the options block above, so listing them again is harmless.
+optionChain
+optionUnderlyingId
+optionUnderlyingSymbol
+optionUnderlyingPrice
+optionIsCall
+optionStrikeIndex
+optionStrike
+optionRemainingDays
+optionAnnualVolatility
+optionMidPrice
+optionAskPrice
+optionBidPrice
+optionIntrinsic
+optionInTheMoney
+optionContractsHeld
+optionMaxContracts
+optionCloseValue
+optionCanClose
+earnings
+earningsDay
+earningsAssetId
+earningsSymbol
+earningsGuideLow
+earningsGuideHigh
+earningsGuideMid
+earningsActualEps
+earningsSurprisePercent
+earningsFairValueFactor
+earningsPe
+earningsLabel
+earningsGuidance
+guidanceAssetId
+guidanceSymbol
+guidanceLow
+guidanceHigh
+guidanceMid
+guidanceReportDay
+guidanceDaysLeft
+finance
+stockLeverageCap
+financeRatePercent
+financeDebt
+financeInterestPaid
+financeInterestToday
+positionFinance
+positionId
+positionBorrowed
+positionAccruedInterest
+positionCollateralRatio
+positionOverCap
+ipo
+ipoSymbol
+ipoIssuePrice
+ipoListingDay
+ipoFrozenCash
+ipoAllottedShares
+ipoId
+ipoName
+ipoSector
+ipoIssueShares
+ipoMinLot
+ipoSubscribeEndDay
+ipoDaysLeft
+ipoOversubscribeX
+ipoWinRatePercent
+ipoHotLabel
+ipoBreakRiskLabel
+ipoExpectedOpenPremium
+ipoStatus
+ipoSubscriptions
+ipoSubscribedShares
+ipoRefundCash
+ipoLotteryRate
+ipoProfit
+ipoProfitPercent
+ipoFrozenTotal
+ipoAllottedTotal
+ipoPendingCount
+ipoAnnounceDay
+ipoSigns
+ipoRefunded
+ipoAllotmentRate
+ipoSettled
+ipoAssetId
+ipoDaysToListing
+
+
+# --- 玩法 A 董事席位（DirectorSeat，注意不是 BlockHolderLockRules 的「举牌」） (T-20261106-001, 2026-11-06) ---
+# cap: kMaxRows=16 —— 席位是"每标的一席"，16 条覆盖全部可交易标的仍有富余，
+#      再多界面区块放不下（几何审计 1280x800 会先炸）。
+directorSeatAssetId
+directorSeatSymbol
+directorSeatDay
+directorSeatPercent
+directorSeatVetoLeft
+directorSeatVetoUsedCount
+directorSeatNextReadyDay
+directorSeatArmed
+directorSeatArmedLabel
+directorSeatThresholdPercent
+directorSeatRefreshDays
+directorSeatBlockedActionId
+directorSeatBlockedDay
+
+# --- 玩法 B 分批出货 (T-20261106-002, 2026-11-06) ---
+# cap: kMaxRows=12 —— 同时在途卖单超过 12 条说明玩家在管理计划而不是在做决策。
+sellPlanAssetId
+sellPlanSymbol
+sellPlanTargetShares
+sellPlanRemainingShares
+sellPlanFilledShares
+sellPlanDayCapPercent
+sellPlanEstimatedDays
+sellPlanLastFilledDay
+sellPlanLastFilledShares
+sellPlanLockedExcludedShares
+
+
+# --- 玩法 C 接大宗 (T-20261106-003, 2026-11-06) ---
+# cap: kMaxRows=32 —— 一次日结最多 8 家机构 × 每家最多 4 个标的，32 条封顶且面板放得下。
+blockTradeAssetId
+blockTradeSymbol
+blockTradeOpenDay
+blockTradeOfferedShares
+blockTradeFilledShares
+blockTradeDiscountPercent
+blockTradeDealPrice
+blockTradeLockedUntilDay
+blockTradeCounterparty
+# ⚠️ 2026-11-06 wb 复核：这里原有一条 `blockTradeCounterpartyInstitution`，已删除。
+#    理由：`BlockTradeRules.BlockTradeRow` 只有一个 CounterpartyInstitution 字段，
+#    writer 已用 `blockTradeCounterparty` 下发它。同值双份会让「键数」虚增，
+#    也会让下一个人以为存在两个不同的对手方字段（T-20261106-015 的第 2 项因此作废）。
+
+# --- 玩法 D 定投 (T-20261106-004, 2026-11-06) ---
+# 单对象，无 cap；skippedCount 与 lastSkipReason 必须一起下发，
+# 否则玩家只会看到"没买"而不知道为什么（空态引导文案要用它）。
+dipPlanEnabled
+dipPlanAmountPerCycle
+dipPlanShares
+dipPlanTotalCost
+dipPlanAvgCost
+dipPlanLastBuyDay
+dipPlanSkippedCount
+dipPlanLastSkipReason
+dipPlanCycleDays
+
+
+# --- 锁定卖出拒绝原因（2026-11-06 复核补）---
+# 为什么必须有：BlockHolderLockRules.LockedSellReason 的注释里写着"不要另写一份文案
+# （真实事故：两处文案漂移后玩家看不懂拒绝理由）"，但那个方法只在 C# 侧用，前端拿不到。
+# 前端 BlockHolderNote 自己拼"锁定中"属于同一类漂移风险 —— 改由 writer 直接下发这句文案，
+# 界面只做展示，不得二次加工措辞。
+lockedSellReason
+lockedSellReasonAssetId
+lockedSellReasonRemainingDays
+
+# --- 玩法 D 定投补键（2026-11-06 接线时补：v1 是单标的，不是权重篮子）---
+# 未开启也发整块（enabled=false），前端据此给「开启定投」引导，不写"暂无数据"。
+dipPlanAssetId
+dipPlanSymbol
+
+# --- DIP v2 whole-market mode (2026-11-29): 4 keys ---
+# mode = single | market; constituent count is the currently buyable index basket size.
+dipPlanMode
+dipPlanConstituentCount
+dipPlanLastBoughtCount
+dipPlanLastSpent
+
+
+# --- 玩法 E 可转债 (T-20261106-005, 2026-11-06) ---
+# cap: kMaxRows=20 —— 口径是「按标的各一张」，20 条覆盖全部可交易标的仍有富余。
+convertibleBondAssetId
+convertibleBondSymbol
+convertibleBondConversionPrice
+convertibleBondConversionRatio
+convertibleBondConversionValue
+convertibleBondFaceValue
+convertibleBondCouponPercent
+convertibleBondIssueDay
+convertibleBondMaturityDay
+convertibleBondDaysToMaturity
+convertibleBondAbove130Streak
+convertibleBondBelow70Streak
+convertibleBondForcedRedeemed
+convertibleBondPutBack
+
+# --- 第二批玩法的四个**容器键**（2026-11-06 wb 补登）---
+# 为什么必须登记：`ExchangeSnapshotWriter` 用 `PropertyName("directorSeats")` 之类写出的是
+# **键名**，而 verify-snapshot.ps1 的「NOT REGISTERED」检查是按写入的 PropertyName 逐个比对，
+# 只登记叶子键（directorSeatAssetId…）而不登记容器键，契约检查会一直判 FAIL。
+# 四个容器里：前三个是数组（每行一个对象），dip 是**单对象**（一个人同时只跑一份定投）。
+directorSeats
+sellPlans
+blockTrades
+dip
+# 可转债（玩法 E，T-20261106-014 在飞）：同样只登记了 14 个叶子键、漏了容器键。
+# 这条由 wb 代登记，若 T-014 改了容器名请一并更新这里。
+convertibleBonds
+
+# --- fund manager (lightweight, 2026-11-27): 4 container/meta keys + 32 row keys ---
+# cap: FundRules.kMaxFunds=3 active + 1 same-day closed trace = 4 rows.
+# Cash-only funds; no real share ledger. Row booleans are written as 1/0.
+funds
+fundLimit
+fundUnlockLevel
+fundPoolAvailable
+fundId
+fundName
+fundStrategy
+fundStrategyName
+fundOpen
+fundNav
+fundTotalShares
+fundPlayerShares
+fundExternalShares
+fundAum
+fundCash
+fundDayPnl
+fundTotalPnl
+fundMgmtFeePaid
+fundPerfFeePaid
+fundExternalHighWaterValue
+fundCitizenFeePaid
+fundMgmtFeeAnnual
+fundHighWaterNav
+fundCreatedDay
+fundLastRebalanceDay
+fundLowNavDays
+fundSettlementShortfall
+fundNotice
+fundClosed
+fundNavHistory
+fundDrawdown
+fundBasket
+fundRebalanceCostRate
+fundReportDays
+fundReportReturn
+fundReportPnl
+fundReportFee
+fundReportFlow

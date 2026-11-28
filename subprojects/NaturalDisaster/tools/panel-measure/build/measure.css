@@ -1,0 +1,731 @@
+/*!**********************************************************************************************************************************!*\
+  !*** css ../../../../ui/node_modules/css-loader/dist/cjs.js??ruleSet[1].rules[1].use[1]!../../ui/src/naturaldisaster/styles.css ***!
+  \**********************************************************************************************************************************/
+/*
+ * 自然灾害面板样式。
+ *
+ * cohtml 禁用清单（docs\PLAYBOOK.md 第二节）—— 以下写法**一律不要出现**：
+ *   display: grid / grid-template / 1fr / minmax() / repeat()
+ *   display: inline-block
+ *   order / align-self / align-items: baseline
+ *   :disabled 选择器
+ *   font: 简写 / font-size: inherit / font-variant-numeric
+ *   min() / max() / clamp()
+ *   word-break / -webkit-scrollbar / scrollbar-width / scrollbar-color
+ * 只用 display: block / flex / none，尺寸写明确 px 或 %。
+ *
+ * 字号**刻意偏大**（玩家要求适配 24 寸 2560x1600 显示器，
+ * 与主模组/子项目正在做的 +20~25% 同量级）：正文 17px、说明 14px、标题 22px。
+ */
+
+.host_B5x {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+/* 面板锚定左上角：cohtml 里 position: fixed 会相对最近的定位祖先定位，
+   靠 right / bottom 锚定会被 body 宽度带偏（PLAYBOOK 三·3）。
+   高度**不写死**：由 JS 按宿主容器高度算出 px 值（见 DisasterPanel 的测量），
+   否则内容一长面板就伸出视口下沿 —— 这正是玩家报的"内容显示不全"。 */
+.panel_WnL {
+  position: absolute;
+  top: 56px;
+  left: 24px;
+  width: 940px;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: #14181c;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  padding: 14px 16px 12px 16px;
+  pointer-events: auto;
+  color: #e6e9ec;
+  border-color: #262c33;
+}
+
+.header_mLg {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #262c33;
+}
+
+.headerTitle_SfX {
+  font-size: 22px;
+  line-height: 28px;
+  color: #e6e9ec;
+  font-weight: 700;
+}
+
+.headerMeta_ufH {
+  font-size: 14px;
+  line-height: 20px;
+  color: #8b949e;
+}
+
+.headerSpacer_Ty7 {
+  flex: 1 1 auto;
+}
+
+.closeButton_Ooc {
+  width: 34px;
+  height: 30px;
+  font-size: 18px;
+  line-height: 26px;
+  background-color: #232a31;
+  color: #e6e9ec;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.statusBar_ssE {
+  font-size: 14px;
+  line-height: 20px;
+  color: #2fa84f;
+  padding: 6px 0 2px 0;
+  min-height: 20px;
+}
+
+.tabBar_tDr {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 0 10px 0;
+}
+
+.tabButton_u2y {
+  font-size: 17px;
+  line-height: 22px;
+  padding: 6px 14px;
+  background-color: #1f252b;
+  color: #e6e9ec;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.tabButtonActive_IPf {
+  background-color: #366fe0;
+  color: #ffffff;
+  border: 1px solid #366fe0;
+}
+
+.content_ngc {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+
+.card_Y_8 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background-color: #1a1f24;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.cardHead_caW {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cardTitle_Ph8 {
+  font-size: 19px;
+  line-height: 24px;
+  color: #e6e9ec;
+  font-weight: 600;
+}
+
+.cardExtra_h34 {
+  font-size: 14px;
+  line-height: 18px;
+  color: #8b949e;
+}
+
+.row_ure {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid #262c33;
+}
+
+.rowMain_svK {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 320px;
+  max-width: 46%;
+}
+
+.rowLabel_TZN {
+  font-size: 16px;
+  line-height: 21px;
+  color: #e6e9ec;
+}
+
+.rowHint_rA0 {
+  font-size: 14px;
+  line-height: 19px;
+  color: #8b949e;
+}
+
+.binaryRow_gAZ {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+}
+
+.binaryButton_Bzb {
+  font-size: 16px;
+  line-height: 20px;
+  padding: 6px 16px;
+  background-color: #1f252b;
+  color: #e6e9ec;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.binaryButtonOn_zpL {
+  background-color: #366fe0;
+  color: #ffffff;
+  border: 1px solid #366fe0;
+}
+
+.choiceRow_a1d {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choiceButton_mr8 {
+  font-size: 16px;
+  line-height: 20px;
+  padding: 6px 14px;
+  background-color: #1f252b;
+  color: #e6e9ec;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.choiceButtonActive_jne {
+  background-color: #366fe0;
+  color: #ffffff;
+  border: 1px solid #366fe0;
+}
+
+.stepperBox_DMi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stepperRow_LWT {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepButton_oN0 {
+  width: 40px;
+  height: 32px;
+  font-size: 20px;
+  line-height: 26px;
+  background-color: #1f252b;
+  color: #e6e9ec;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.stepperValue_ner {
+  font-size: 17px;
+  line-height: 22px;
+  color: #ffffff;
+  min-width: 130px;
+}
+
+.presetRow_mS1 {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.presetButton_lHs {
+  font-size: 15px;
+  line-height: 19px;
+  padding: 5px 12px;
+  background-color: #1f252b;
+  color: #e6e9ec;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.presetButtonActive__Oe {
+  background-color: #366fe0;
+  color: #ffffff;
+  border: 1px solid #366fe0;
+}
+
+.miniButton_C1A {
+  font-size: 15px;
+  line-height: 19px;
+  padding: 5px 13px;
+  background-color: #366fe0;
+  color: #ffffff;
+  border: 1px solid #366fe0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.miniButtonMuted_ade {
+  background-color: #1f252b;
+  color: #8b949e;
+  border: 1px solid #262c33;
+}
+
+.badge_rqy {
+  font-size: 13px;
+  line-height: 17px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+
+.badgeGood_X43 {
+  background-color: #1a1f24;
+  color: #2fa84f;
+  border: 1px solid #2f5a3f;
+}
+
+.badgeWarn_Qyy {
+  background-color: #1a1f24;
+  color: #c08a3e;
+  border: 1px solid #4a3a22;
+}
+
+.badgeBad_WGs {
+  background-color: #1a1f24;
+  color: #f7646a;
+  border: 1px solid #4a2b2b;
+}
+
+.badgeNeutral_l6w {
+  background-color: #1a1f24;
+  color: #8b949e;
+  border: 1px solid #262c33;
+}
+
+.badgeSimulated_rlb {
+  background-color: #1a1f24;
+  color: #8b949e;
+  border: 1px solid #6b7480;
+}
+
+.kvRow_WTL {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 3px 0;
+}
+
+.kvName_m0h {
+  font-size: 15px;
+  line-height: 20px;
+  color: #8b949e;
+  width: 190px;
+  max-width: 40%;
+}
+
+.kvValue_JO8 {
+  font-size: 16px;
+  line-height: 21px;
+  color: #e6e9ec;
+  flex: 1 1 auto;
+}
+
+.kindCard_BYT {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background-color: #1a1f24;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.kindUnavailable_sgt {
+  background-color: #14181c;
+  border: 1px solid #262c33;
+}
+
+.kindHead_uCe {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kindName_CnB {
+  font-size: 18px;
+  line-height: 23px;
+  color: #e6e9ec;
+  font-weight: 600;
+}
+
+.kindSummary_fL2 {
+  font-size: 15px;
+  line-height: 21px;
+  color: #e6e9ec;
+}
+
+.kindMeta_IlN {
+  font-size: 14px;
+  line-height: 19px;
+  color: #8b949e;
+}
+
+.kindNote_Xzb {
+  font-size: 14px;
+  line-height: 19px;
+  color: #c08a3e;
+}
+
+.kindActions_Zom {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.recordCard_Z4r {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background-color: #1a1f24;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.recordHead_b2t {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recordTitle_VaQ {
+  font-size: 17px;
+  line-height: 22px;
+  color: #e6e9ec;
+}
+
+.recordBody_Qm8 {
+  font-size: 15px;
+  line-height: 21px;
+  color: #e6e9ec;
+}
+
+.recordNote_clN {
+  font-size: 14px;
+  line-height: 19px;
+  color: #c08a3e;
+}
+
+.pager_fFU {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.pagerText_j5Z {
+  font-size: 15px;
+  line-height: 20px;
+  color: #8b949e;
+}
+
+.banner_JJc {
+  font-size: 15px;
+  line-height: 21px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.bannerInfo__7O {
+  background-color: #1a1f24;
+  color: #8b949e;
+  border: 1px solid #6b7480;
+}
+
+.bannerWarn_Cyq {
+  background-color: #1a1f24;
+  color: #c08a3e;
+  border: 1px solid #4a3a22;
+}
+
+.bannerBad_Bl8 {
+  background-color: #1a1f24;
+  color: #f7646a;
+  border: 1px solid #4a2b2b;
+}
+
+.emptyHint_nx9 {
+  font-size: 15px;
+  line-height: 21px;
+  color: #7d8794;
+  padding: 10px 2px;
+}
+
+.footer_dZS {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px solid #262c33;
+  font-size: 14px;
+  line-height: 19px;
+  color: #8b949e;
+}
+
+.entryButton_p5W {
+  font-size: 15px;
+  line-height: 19px;
+  padding: 5px 12px;
+  background-color: #1f252b;
+  color: #e6e9ec;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* ===========================================================================
+ * 自绘滚动区（照抄主模组 ExchangeApp 的 OffsetScroll 配套样式，仅调配色）
+ *
+ * 关键点：滚动条是可视窗口的**兄弟节点**（.offsetRow 是一行两列），
+ * 所以拖动滑块时指针不在行上 ⇒ 不可能误触发行点击。
+ * =========================================================================== */
+
+/* 内容区外层：占据面板里「剩下的那一块」，高度由父组件按测量结果写死 */
+.contentArea_GBw {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.offsetHost_MbA {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 内容 + 滚动条：一行两列，行高由可视窗口的显式高度决定 */
+.offsetRow_e6E {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 可视窗口：视觉裁剪。max-height 是「JS 未测量前」的兜底上限，绝不允许被内容撑高 */
+.offsetViewport_zzW {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* 被偏移的内容列：自身高度=内容高度，位移只走 transform，不产生滚动位置 */
+.offsetContent_z6k {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.scrollBar_Ar7 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  width: 16px;
+  padding: 1px 0;
+  background-color: #14181c;
+  border-left: 1px solid #262c33;
+}
+
+.scrollArrow_IWX {
+  flex: none;
+  width: 15px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: #7d8794;
+  font-size: 13px;
+  line-height: 22px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.scrollTrack_cs4 {
+  position: relative;
+  flex: 1 1 auto;
+  width: 11px;
+  margin: 2px 0;
+  border-radius: 4px;
+  background-color: #262c33;
+}
+
+.scrollThumb_hag {
+  position: absolute;
+  left: 0;
+  width: 11px;
+  border-radius: 4px;
+  background-color: #4a5560;
+}
+
+
+/* =====================================================================
+   0.5.5 · 视觉收敛（同主模组）：只改颜色 / 字重 / 行距 / 圆角 / 阴影 /
+   透明边框，不改变任何布局几何（边框宽度仍是 1px，颜色转透明）。
+   ===================================================================== */
+
+/* 卡片 / 徽标去掉"彩色底 + 彩色边"，改中性底 + 语义色文字。 */
+.card_Y_8,
+.kindCard_BYT,
+.recordCard_Z4r,
+.badge_rqy,
+.banner_JJc {
+  border-color: transparent;
+}
+.badgeNeutral_l6w,
+.badgeSimulated_rlb {
+  border-color: #6b7480;
+}
+.badgeGood_X43 {
+  border-color: #2f5a3f;
+}
+.badgeWarn_Qyy {
+  border-color: #4a3a22;
+}
+.badgeBad_WGs {
+  border-color: #4a2b2b;
+}
+.bannerInfo__7O {
+  border-color: #6b7480;
+}
+.bannerWarn_Cyq {
+  border-color: #4a3a22;
+}
+.bannerBad_Bl8 {
+  border-color: #4a2b2b;
+}
+
+/* 分区用分隔线，不再每一块都套边框。 */
+.row_ure {
+  border-top-color: #262c33;
+}
+.header_mLg {
+  border-bottom-color: #262c33;
+}
+.footer_dZS {
+  border-top-color: #262c33;
+}
+
+/* 选中按钮统一蓝色。 */
+.tabButtonActive_IPf,
+.binaryButtonOn_zpL,
+.choiceButtonActive_jne,
+.presetButtonActive__Oe {
+  border-color: #366fe0;
+  background: #366fe0;
+  color: #ffffff;
+  font-weight: 600;
+}
+.miniButton_C1A {
+  border-color: #366fe0;
+  background: #366fe0;
+  color: #ffffff;
+  font-weight: 600;
+}
+.tabButton_u2y,
+.binaryButton_Bzb,
+.choiceButton_mr8,
+.stepButton_oN0,
+.presetButton_lHs,
+.miniButtonMuted_ade,
+.entryButton_p5W {
+  border-color: #6b7480;
+  font-weight: 600;
+}
+
+/* 说明文字行距 1.5。 */
+.kindSummary_fL2,
+.recordBody_Qm8,
+.kindMeta_IlN,
+.rowHint_rA0,
+.kvName_m0h,
+.pagerText_j5Z,
+.emptyHint_nx9,
+.footer_dZS {
+  line-height: 1.5;
+}
+

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><head>
+    <meta charset="utf-8">
+    <title>FinanceExchange layout audit</title>
+    <link rel="stylesheet" href="build/measure.css">
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #1a1e24;
+      }
+      #result {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        opacity: 0.01;
+      }
+    </style>
+  </head>
+  <body style="margin: 0px;">
+    <pre id="result">MEASURE_RESULT {"tier":"1890x985","viewport":{"width":1890,"height":985},"assertions":4,"failed":0,"failures":[],"scenarios":["full/tab:持仓12","full/tab:资产","full/tab:收支","full/tab:负债","full/tab:交易","sparse/tab:持仓0","sparse/tab:资产","sparse/tab:收支","sparse/tab:负债","sparse/tab:交易"],"violations":[],"diag":[],"info":{"ellipsis":37},"total":37}</pre>
+    <script>
+      // 任何脚本级错误都要**可见**（否则 --dump-dom 只看到 PENDING，无法定位）。
+      window.addEventListener("error", function (event) {
+        var pre = document.getElementById("result");
+        if (pre) {
+          pre.textContent =
+            "MEASURE_ERROR " + (event && event.message ? event.message : String(event)) +
+            " @" + (event && event.filename ? event.filename : "?") + ":" +
+            (event && event.lineno ? event.lineno : 0);
+        }
+      });
+      window.addEventListener("unhandledrejection", function (event) {
+        var pre = document.getElementById("result");
+        if (pre) {
+          pre.textContent = "MEASURE_REJECT " + String(event && event.reason ? event.reason : event);
+        }
+      });
+    </script>
+    <script src="build/measure.js"></script><div id="root"></div>
+  
+
+<div class="panel_ysd"><div class="cs2-panel-header"><div class="header_OEy"><button class="identityButton_lmn"><span class="avatar_qes">欧</span><span class="identityText__RS"><strong>欧阳·冯·德·拉·克鲁斯·阿卜杜勒·拉赫曼</strong><small>金融与保险业高级分析师 · 高等教育（硕士） · 35-44 岁</small></span></button><div class="headerNetWorth_A7M"><span>净资产</span><strong class="positive_RCC">$0.00</strong></div></div></div><div class="layout_ayX"><section class="awarenessSection_Pha"><div class="awarenessHeader_MF6"><div><span>金融意识</span><strong>87.65%</strong></div><div><span>风险偏好</span><strong>62.34%</strong></div><div><span>30日交易</span><strong>12345</strong></div></div><div class="awarenessTrack_KYx"><span class="awarenessFill_hrJ" style="width: 87.65%;"></span></div></section><section class="balanceGrid_MuX"><div class="balanceStat_NPw"><span>现金</span><strong class="positive_RCC">$0.00</strong></div><div class="balanceStat_NPw"><span>证券市值</span><strong class="positive_RCC">$0.00</strong></div><div class="balanceStat_NPw"><span>房产净值</span><strong class="positive_RCC">$0.00</strong></div><div class="balanceStat_NPw"><span>车辆资产</span><strong class="positive_RCC">$0.00</strong></div><div class="balanceStat_NPw"><span>负债</span><strong class="positive_RCC">$0.00</strong></div><div class="balanceStat_NPw"><span>月结余</span><strong class="positive_RCC">$246,913.57</strong></div></section><section class="cashflowStrip_SL7"><span>月收入 <strong>$1,234,567.89</strong></span><span>月支出 <strong>$987,654.32</strong></span><span>负债率 <strong>0.00%</strong></span></section><nav class="tabs_eJz"><button class="">持仓 0</button><button class="">资产</button><button class="">收支</button><button class="">负债</button><button class="tabActive_ytF">交易</button></nav><section class="body_bp9"><div class="scroll_Sen" style="overflow-y: auto;"><div class="table_ujx"><div class="row_ORS tradeRow_vKa head_AWq"><span>日</span><span>合约</span><span>动作</span><span>方向</span><span>数量</span><span>价格</span><span>金额</span></div></div></div></section><footer class="footer_nUl"><span>欧阳家族联合大家庭（三代同堂）</span><span>北岸高层公寓 12 栋 3 单元 2801 室</span><span>账户活跃</span></footer></div></div></body></html>

@@ -1,0 +1,28 @@
+l1:
+Options.OPTION[FinanceExchange.Setting.CitizenLoanEnabled]
+l2:
+Citizen loans enabled
+l1:
+Options.OPTION[FinanceExchange.Setting.LoanInterestPercent]
+l2:
+Citizen loan interest rate
+l1:
+Options.OPTION[FinanceExchange.Setting.LoanTermDays]
+l2:
+Citizen loan term (days)
+l1:
+Options.OPTION[FinanceExchange.Setting.LoanPenaltyPercent]
+l2:
+Citizen loan penalty rate
+l1:
+Options.OPTION[FinanceExchange.Setting.LoanGraceDays]
+l2:
+Citizen loan grace period (days)
+l1:
+Options.OPTION[FinanceExchange.Setting.LoanLendingFactor]
+l2:
+Citizen loan lending factor
+l1:
+Options.OPTION[FinanceExchange.Setting.LoanRequireApproval]
+l2:
+Auctions require player approval

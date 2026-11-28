@@ -1,0 +1,2770 @@
+/*
+ * 金融监管面板样式。
+ *
+ * cohtml 兼容性基线（全部来自主模组的实测踩坑，改样式前务必先读 docs\PLAYBOOK.md 第二节）：
+ *
+ * ❌ 不要用：CSS Grid（display:grid / grid-template / 1fr / minmax() / repeat()）
+ * ❌ 不要用：<input type="range">（cohtml 下完全拖不动，触发器根本不会被调用）
+ * ❌ 不要用：display:inline-block（日志显示 "Unable to parse declaration"）
+ * ❌ 不要用：order / align-self / :disabled / font: 简写 / min() / max() / clamp()
+ * ❌ 不要用：::-webkit-scrollbar（"Unsupported CSS pseudo element"，用自绘滚动条）
+ * ❌ 不要用：word-break / font-variant-numeric / scrollbar-width / scrollbar-color
+ * ❌ 不要用：font-size:inherit / align-items:baseline
+ * ⚠️ position:fixed 不保证相对视口定位；面板定位用「左上角锚定」而非右锚定
+ * ⚠️ overflow:hidden 只裁视觉不裁布局宽度，超宽容器一律加 max-width:100% + box-sizing
+ *
+ * 尺寸全部写明确 px 或 %，布局全部 Flexbox。
+ */
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+}
+
+/* 全屏面板。
+   写法与主模组「天际线金融交易所」一致（那套已在本机验证可用）：
+   **先写明确 px 兜底，再写 vw/vh** —— 若引擎不支持 vw/vh，前面的 px 仍然生效，
+   不会退化成 0 尺寸。左上角锚定（不用 right/bottom 锚定，避免 body 被撑宽时偏移）。 */
+/* 小窗口（方案 A）：外框缩到设计尺寸的 0.625（2560x1600 -> 1600x1000）。
+   ⚠️ 刻意**不用** transform: scale —— cohtml 在 scale 下的命中测试无法在离线环境验证，
+   一旦偏移会让按钮/滑条点不中，故按既定降级方案改为"外框缩小 + 内容不变 + 内部滚动"。
+   字号不动（等比缩小只是视觉变小，不在此实现）。 */
+.panel.panelCompact {
+  width: 1600px;
+  height: 1000px;
+  /* 1600×1000 是设计尺寸，但它是 position:fixed —— 在 1280x800 / 1920x1080 的
+     真实 CSS 视口（实测 1250×705 / 1890×985）下会**超出屏幕**：
+     实测 panel right/bottom = 1600/1000 > 视口，右侧与底部内容被直接切掉。
+     用 vw/vh 夹住（本文件本来就依赖 vw/vh），小窗口仍按设计尺寸显示在够大的屏幕上。 */
+  max-width: 100vw;
+  max-height: 100vh;
+}
+.panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 2560px;
+  width: 100vw;
+  height: 1952px;
+  height: 100vh;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #14181c;
+  color: #e6e9ec;
+  border: 0;
+  border-radius: 0;
+}
+
+.panel > * {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* ── 顶栏 ─────────────────────────────────────────────────── */
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 20px;
+  height: 71px;
+  padding: 0 20px;
+  box-sizing: border-box;
+  border-bottom: 1px solid #262c33;
+  background: #1a1f24;
+}
+
+.topBarLeft {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 41px;
+  border-radius: 4px;
+  background: #3d7eff;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.title {
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.subtitle {
+  font-size: 15px;
+  color: #8b949e;
+  max-width: 700px;
+  overflow: hidden;
+}
+
+.topBarRight {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+}
+
+.actionButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 37px;
+  padding: 0 17px;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  background: #1a1f24;
+  color: #e6e9ec;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* 未满足前置条件时的按钮观感。
+   不要用 [disabled] / :disabled —— cohtml 不支持该伪类选择器；
+   用显式类名切换，并且逻辑上也要自己拦住（不能只靠视觉）。 */
+.actionButtonMuted {
+  border-color: #6b7480;
+  background: #1a1f24;
+  color: #7d8794;
+}
+
+/* 选择列表：替代原生 <select>。
+   react-dom 在客户端挂载 <select> 时会走宿主逻辑读取 DOM 的 options 集合
+   （ReactDOMSelect -> updateOptions：var options = node.options; options.length），
+   而 cohtml 的 DOM 没有 options 集合，于是抛
+   "Cannot read properties of undefined (reading 'length')"，
+   整个面板被错误边界替换成「金融监管界面渲染失败」。
+   服务端渲染不走这段逻辑，所以离线测试抓不到 —— 凡是"多选一"都用按钮行。 */
+.pickList {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  max-height: 185px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+}
+
+.pickRow {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: 39px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid #262c33;
+  background: #1a1f24;
+  color: #e6e9ec;
+  font-size: 16px;
+  text-align: left;
+}
+
+.pickRowActive {
+  background: rgba(61, 126, 255, 0.10);
+  color: #4d8cff;
+}
+
+.closeButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 37px;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  background: #1a1f24;
+  color: #e6e9ec;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* ── 标签栏 ───────────────────────────────────────────────── */
+
+.tabBar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  height: 54px;
+  padding: 0 15px;
+  box-sizing: border-box;
+  border-bottom: 1px solid #6b7480;
+  background: #14181c;
+}
+
+.tabButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 10px;
+  min-width: 120px;
+  height: 37px;
+  padding: 0 20px;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  background: #1a1f24;
+  color: #8b949e;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.tabButtonActive {
+  border-color: #3d7eff;
+  background: rgba(61, 126, 255, 0.10);
+  color: #4d8cff;
+}
+
+.tabLabel {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.tabCount {
+  font-size: 13px;
+  color: #8b949e;
+}
+
+/* ── 内容区 ───────────────────────────────────────────────── */
+
+/*
+ * 全屏版式的关键：`.content` 是**定高**的纵向 flex 容器，因此带 `.cardFill`
+ * 的子卡片会吃掉剩余高度（flex 行内自由空间为正时 grow 生效），
+ * 于是"底部大片空白"变成"主列表内部多出一块可滚动区域"。
+ * 内容总高超过视口时，卡片收缩到自己的 min-height，`.content` 才出现页面级滚动 —— 兜底不丢内容。
+ */
+.content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 17px;
+  padding: 20px 24px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.content > * {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 37px;
+  padding: 0 20px;
+  box-sizing: border-box;
+  border-top: 1px solid #262c33;
+  background: #14181c;
+}
+
+.footerText {
+  font-size: 13px;
+  color: #7d8794;
+}
+
+/* ── 卡片 / 区块 ──────────────────────────────────────────── */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  gap: 15px;
+  padding: 20px 24px;
+  box-sizing: border-box;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  background: #1a1f24;
+  /* 卡片比表格最小宽（表头/行 480px）还窄时横向滚动兜底：
+     表头（.tableHead，留在卡片里以保证纵向滚动时始终可见）与
+     .tableScroll 里的行一起横向滚动，右侧「操作」列不会被切掉。 */
+  overflow-x: auto;
+}
+
+/* 吃掉内容区剩余高度（全屏版式）。定义在 .card 之后，同优先级下覆盖 `flex: none`。
+   min-height 是"下限"：页面内容过多时卡片先收缩到这里，再由 .content 出页面级滚动条。 */
+.cardFill {
+  flex: 1 1 auto;
+  min-height: 366px;
+}
+
+/* 卡片内容纵向居中（通胀页大号指数）。 */
+.cardCenter {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 15px;
+  min-height: 0;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.cardTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: #8b949e;
+}
+
+.cardExtra {
+  font-size: 15px;
+  color: #7d8794;
+}
+
+.hint {
+  font-size: 16px;
+  color: #8b949e;
+  line-height: 1.5;
+}
+
+.emptyHint {
+  font-size: 16px;
+  color: #7d8794;
+  padding: 7px 0;
+}
+
+.note {
+  flex: none;
+  padding: 12px 15px;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  background: #14181c;
+  color: #8b949e;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.noteText {
+  font-size: 15px;
+  color: #8b949e;
+  line-height: 1.6;
+}
+
+.cellFoot {
+  font-size: 13px;
+  color: #7d8794;
+}
+
+/* ── 关键指标格 ───────────────────────────────────────────── */
+
+.cellRow {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* 指标格：**伸缩**而非固定 182px。
+   全屏下 2560 宽的内容区约 2490px，固定宽会把 6 格挤在左边、右半张空着；
+   `flex: 1 1 260px` 让同一行的格平分整行（9 格 → 每格 ~277px，4 格 → 每格 ~620px），
+   行内永远铺满；放不下时 flex-wrap 换行，下一行同样铺满。 */
+.cell {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 214px;
+  width: 214px;
+  min-width: 196px;
+  box-sizing: border-box;
+  gap: 7px;
+  padding: 10px 20px 10px 0;
+}
+
+.cellLabel {
+  font-size: 16px;
+  color: #8b949e;
+}
+
+.cellValue {
+  font-size: 27px;
+  font-weight: 700;
+  white-space: normal;
+  word-wrap: break-word;
+}
+
+.cellStrong {
+  font-weight: 800;
+  font-size: 16px;
+  color: #e6e9ec;
+}
+
+/* ── 颜色约定：涨红跌绿（中国市场习惯）；宽松=红、收紧=绿 ── */
+
+.up {
+  color: #f7646a;
+}
+
+.down {
+  color: #2fa84f;
+}
+
+.levelMild {
+  color: #2fa84f;
+}
+
+.levelHigh {
+  color: #8b949e;
+}
+
+.levelSevere {
+  color: #f7646a;
+}
+
+.levelMalignant {
+  color: #f7646a;
+}
+
+/* ── 熔断横幅 ─────────────────────────────────────────────── */
+
+.circuitBanner {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  gap: 10px;
+  padding: 12px 17px;
+  box-sizing: border-box;
+  border: 1px solid #4a2b2b;
+  border-radius: 4px;
+  background: #1a1f24;
+}
+
+.circuitBannerTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.circuitDot {
+  flex: none;
+  font-size: 17px;
+  color: #f7646a;
+}
+
+.circuitText {
+  font-size: 17px;
+  font-weight: 800;
+  color: #f7646a;
+}
+
+.circuitBannerBottom {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.circuitUntil {
+  flex: none;
+  font-size: 15px;
+  color: #e6e9ec;
+}
+
+.circuitBar {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+  height: 10px;
+  box-sizing: border-box;
+  border: 1px solid #4a2b2b;
+  border-radius: 4px;
+  background: #14181c;
+  overflow: hidden;
+}
+
+.circuitBarFill {
+  height: 100%;
+  background: #f7646a;
+}
+
+.circuitBannerOff {
+  flex: none;
+  padding: 10px 17px;
+  box-sizing: border-box;
+  border: 1px solid #2f5a3f;
+  border-radius: 4px;
+  background: #14181c;
+  color: #2fa84f;
+  font-size: 15px;
+}
+
+/* ── 表格（全部用定宽单元格，不用 Grid）──────────────────── */
+
+.tableHead,
+.tableRow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  /* 列宽改成 px 后（代码 78 + 原因 ≥160 + 日期 132 + 操作 110 = 480），
+     卡片比 480 还窄时保持 480 并由 .tableScroll 横向滚动，绝不把列压扁。 */
+  min-width: 480px;
+  box-sizing: border-box;
+  padding: 7px 0;
+  border-bottom: 1px solid #262c33;
+}
+
+.listedHead,
+.listedRow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 7px 0;
+  border-bottom: 1px solid #262c33;
+}
+
+.auditHead,
+.auditRow,
+.auditRowBlocked {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 7px 0;
+  border-bottom: 1px solid #262c33;
+}
+
+.auditRowBlocked {
+  opacity: 0.45;
+}
+
+.th {
+  font-size: 13px;
+  font-weight: 700;
+  color: #7d8794;
+}
+
+/* 表格列宽：**代码 / 日期 / 操作列用 px，原因列弹性**。
+   历史写法是全百分比（7 + 55 + 19 + 18 = 99），在宽画布上好看，但卡片变窄时
+   列宽跟着缩到放不下内容：实测 1280 档 `.cellCode` 内容 65px 只有 43px 宽、
+   `.cellDay` 的「第 742,652 天」被压成一字一行（4 行）。
+   px 定宽 + 原因列 flex:1 后，任何卡片宽度都不再压扁这两列；
+   卡片比 480px 还窄时由 .tableScroll / .listScroll 横向滚动兜底（见下）。 */
+.cellCode {
+  flex: none;
+  width: 78px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+}
+
+.cellReason {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 160px;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  overflow: hidden;
+}
+
+.cellDay {
+  flex: none;
+  width: 132px;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+}
+
+.cellAction {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  width: 110px;
+  box-sizing: border-box;
+  font-size: 17px;
+}
+
+/* 已上市清单：代码 78 + 名称（弹性，≥140）+ 价格 120 + 涨跌 110 */
+.listedName {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 140px;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  overflow: hidden;
+}
+
+.listedPrice {
+  flex: none;
+  width: 120px;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+}
+
+.listedChange {
+  flex: none;
+  width: 16%;
+  box-sizing: border-box;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+/* ===== 已上市清单的「改名」（契约 §二十四 追加）=====
+   这里是本仓库**第一次**用 `<input type="text">`：
+   cohtml 只禁用 `<input type="range">`（拖不动且静默失效），文本框是官方
+   PDX Mods 界面在用的控件（真实 `<input type="text">` + value + onChange + focus）。
+   布局仍是纯 Flexbox，尺寸全写 px / %，不用 :disabled / font 简写 / grid。 */
+
+/* 操作列（改名按钮 / 回购 / 增发 / 行内确认取消）。
+   三个按钮 + gap 8×2 + 各自 12px 内边距：2 字按钮约 60px，确认态「确认回购」4 字约 76px，
+   取 214px 让「改名 / 回购 / 增发」与「确认回购 / 取消」都不会被压扁；
+   卡片比列宽总和还窄时由 .listScroll 横向滚动兜底（与 .cellCode 同口径）。 */
+.listedActions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  width: 214px;
+  box-sizing: border-box;
+  font-size: 17px;
+}
+
+/* 编辑态的输入框容器：吃掉名称列的弹性宽度 */
+.listedEditor {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 140px;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+}
+
+/* 文本框本体：显式 px 高度/内边距；颜色与表格行一致 */
+.nameInput {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 80px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid #6b7480;
+  background: #14181c;
+  color: #e6e9ec;
+  font-size: 17px;
+  outline: none;
+}
+
+/* 校验失败时的输入框描边（与行内红字同色） */
+.nameInputError {
+  border: 1px solid #f7646a;
+}
+
+/* 行内错误文字：占满整行、强制换到输入框下方（**不弹 alert**） */
+.nameError {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 0 0 0;
+  font-size: 15px;
+  color: #f7646a;
+}
+
+/* 编辑态允许换行：错误文字另起一行，不挤坏其它列 */
+.listedRowEdit {
+  flex-wrap: wrap;
+}
+
+/* 提议回购 / 增发的二次确认行：占满整行、强制换到按钮下方（与 .nameError 同一套路，
+   但用中性色而不是报错色 —— 这是"确认"不是"失败"）。
+   内部仍是 Flexbox：说明文字（可换行）+ 比例档位按钮组 + 尾注。 */
+.proposeConfirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: none;
+  width: 100%;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 6px 0 0 0;
+  font-size: 15px;
+  color: #c9a227;
+}
+
+.proposeText {
+  flex: none;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #c9a227;
+}
+
+.proposePercents {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+}
+
+/* 比例档位：与 .presetButton 同形但更小（这是行内控件，不能把行高撑起来）。 */
+.proposePercent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  background: #1a1f24;
+  color: #e6e9ec;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* 当前选中的比例：高亮，避免"点了没反应"看不出状态。 */
+.proposePercentActive {
+  border: 1px solid #c9a227;
+  color: #f0d58a;
+}
+
+/* 待审批队列：18+11+8+9+8+12+18+15 = 99（百分比列宽，全屏下铺满整行） */
+.auditName {
+  flex: none;
+  width: 18%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  overflow: hidden;
+}
+
+.auditSector {
+  flex: none;
+  width: 11%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  overflow: hidden;
+}
+
+.auditScale {
+  flex: none;
+  width: 8%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+}
+
+.auditEmployees {
+  flex: none;
+  width: 9%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+}
+
+.auditSymbol {
+  flex: none;
+  width: 8%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+}
+
+.auditPrice {
+  flex: none;
+  width: 12%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+}
+
+.auditGate {
+  flex: none;
+  width: 18%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 16px;
+  overflow: hidden;
+}
+
+.auditGateOk {
+  composes: auditGate;
+  color: #2fa84f;
+}
+
+.auditGateBlocked {
+  composes: auditGate;
+  color: #8b949e;
+}
+
+.auditAction {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  width: 15%;
+  box-sizing: border-box;
+}
+
+.buttonSlot {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.buttonSlotBlocked {
+  display: flex;
+  align-items: center;
+  flex: none;
+  opacity: 0.4;
+}
+
+/* ── 政策 ─────────────────────────────────────────────────── */
+
+.tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid #6b7480;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.tagNeutral {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid #6b7480;
+  color: #8b949e;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.directionLoose {
+  border-color: #4a2b2b;
+  background: rgba(247, 100, 106, 0.08);
+  color: #f7646a;
+}
+
+.directionTight {
+  border-color: #2f5a3f;
+  background: rgba(47, 168, 79, 0.08);
+  color: #2fa84f;
+}
+
+.directionNeutral {
+  border-color: #6b7480;
+  background: #1a1f24;
+  color: #8b949e;
+}
+
+.policyRow {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  gap: 7px;
+  padding: 10px 0;
+  box-sizing: border-box;
+  border-bottom: 1px solid #262c33;
+}
+
+.policyRowHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.policyName {
+  font-size: 17px;
+  font-weight: 700;
+  color: #e6e9ec;
+}
+
+.policyDays {
+  font-size: 15px;
+  color: #7d8794;
+}
+
+.policyDaysActive {
+  font-size: 15px;
+  color: #4d8cff;
+  font-weight: 700;
+}
+
+.policySummary {
+  font-size: 15px;
+  color: #8b949e;
+  line-height: 1.5;
+}
+
+.policyId {
+  font-size: 12px;
+  color: #7d8794;
+}
+
+.catalogCard {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  width: 100%;
+  max-width: 100%;
+  gap: 15px;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  background: #1a1f24;
+}
+
+.catalogMain {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 7px;
+}
+
+.catalogAction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 96px;
+}
+
+/* ── 进度条 / 压力条 ─────────────────────────────────────── */
+
+.progressTrack {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  height: 10px;
+  box-sizing: border-box;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  background: #14181c;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: #7d8794;
+}
+
+.progressLoose {
+  background: #f7646a;
+}
+
+.progressTight {
+  background: #2fa84f;
+}
+
+.progressDanger {
+  background: #f7646a;
+}
+
+/* ── 通胀 ─────────────────────────────────────────────────── */
+
+.indexHero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.indexBig {
+  font-size: 112px;
+  font-weight: 700;
+}
+
+.levelTag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 46px;
+  padding: 0 20px;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.pressureRow {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.pressureLabel {
+  flex: none;
+  width: 40px;
+  font-size: 15px;
+  color: #8b949e;
+}
+
+.pressureValue {
+  flex: none;
+  width: 78px;
+  font-size: 15px;
+  color: #8b949e;
+}
+
+.disclaimer {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  gap: 7px;
+  padding: 15px 17px;
+  box-sizing: border-box;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  background: #1a1f24;
+}
+
+.disclaimerTitle {
+  font-size: 16px;
+  font-weight: 800;
+  color: #8b949e;
+}
+
+.disclaimerText {
+  font-size: 15px;
+  color: #8b949e;
+  line-height: 1.6;
+}
+
+/* ── 手动调节（步进按钮 + 预设；本引擎不支持 <input type="range">）── */
+
+.stepperRowWrap {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+  gap: 15px;
+  box-sizing: border-box;
+}
+
+/* 步进器：**伸缩**而非固定 330px。
+   全屏下 3 个步进器若固定宽度会在右侧留下上千 px 空白；这里让它们平分所在行
+   （max-width 防止单个步进器被拉成"标签在最左、数值在最右"的怪样子）。 */
+.stepper {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 320px;
+  width: 320px;
+  min-width: 300px;
+  max-width: 430px;
+  gap: 12px;
+  padding: 17px;
+  box-sizing: border-box;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  background: #1a1f24;
+}
+
+.stepperHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stepperLabel {
+  font-size: 16px;
+  color: #8b949e;
+}
+
+.stepperValue {
+  font-size: 20px;
+  font-weight: 800;
+  color: #4d8cff;
+}
+
+.stepperRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 39px;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  background: #1a1f24;
+  color: #e6e9ec;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.stepperHint {
+  font-size: 13px;
+  color: #7d8794;
+}
+
+.presetRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.presetButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  background: #1a1f24;
+  color: #e6e9ec;
+  font-size: 15px;
+}
+
+/* 当前值命中的预设：高亮，避免"点了没反应"看不出状态。 */
+.presetButtonActive {
+  border: 1px solid #3d7eff;
+  background: #1a1f24;
+  color: #e6e9ec;
+}
+
+/* ── 行内小按钮 / 下拉 ───────────────────────────────────── */
+
+.miniButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  background: #1a1f24;
+  color: #e6e9ec;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.miniButtonMuted {
+  color: #8b949e;
+}
+
+.actionRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* ── 错误边界 ─────────────────────────────────────────────── */
+
+.errorBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  color: #f7646a;
+}
+
+.errorTitle {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.errorText {
+  font-size: 16px;
+  color: #f7646a;
+}
+
+/* ── 入口按钮 ─────────────────────────────────────────────── */
+
+.entryButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 118px;
+  min-height: 49px;
+  padding: 0 17px;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  background: #1a1f24;
+  color: #e6e9ec;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.entryButtonActive {
+  border-color: #3d7eff;
+  color: #4d8cff;
+}
+
+/* ── 法规（⑤ 法规标签页）────────────────────────────────────
+   颜色约定沿用全局：启用 = 绿、停用 / 在押 = 橙（红橙系表示"受限/异常"）。
+   表格一律用定宽 Flexbox 单元格，不用 CSS Grid；不用 <select> / <input type="range">。 */
+
+/* 条文行：左侧名称+说明，右侧开关按钮。 */
+.lawRow {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  max-width: 100%;
+  gap: 15px;
+  padding: 10px 0;
+  box-sizing: border-box;
+  border-bottom: 1px solid #262c33;
+}
+
+.lawMain {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 5px;
+}
+
+.lawHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.lawName {
+  font-size: 17px;
+  font-weight: 700;
+  color: #e6e9ec;
+}
+
+.lawSummary {
+  font-size: 15px;
+  color: #8b949e;
+  line-height: 1.5;
+}
+
+.lawId {
+  font-size: 12px;
+  color: #7d8794;
+}
+
+.lawAction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 110px;
+}
+
+.lawStatus {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* 启用 = 绿；停用 = 橙（必须排在 .lawStatus 之后，否则颜色不生效）。 */
+.lawOn {
+  color: #2fa84f;
+}
+
+.lawOff {
+  color: #4d8cff;
+}
+
+/* 公示名单列宽：16+18+9+9+15+13+9+10 = 99（百分比，全屏下铺满整行；
+   表头与数据行用同一套列宽类，保证纵向对齐）。表头在滚动容器**外**，滚动时始终可见。 */
+.convictHead,
+.convictRow,
+.convictRowReleased,
+.convictRowDeceased {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 9px 0;
+  border-bottom: 1px solid #262c33;
+}
+
+/* 契约 §7：因债务违约死亡的记录（复用同一张表，用底色与状态色区分）。 */
+.convictRowDeceased {
+  background: #1a1f24;
+}
+
+.convictDeceased {
+  color: #f7646a;
+}
+
+.convictRowReleased {
+  opacity: 0.55;
+}
+
+/* 名单可能长达 200 条：**在剩余高度内**滚动（配合 .listScroll），
+   宽度护栏 + box-sizing 必须有（overflow 只裁视觉，不裁布局宽度）。 */
+.convictScroll {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  max-height: 317px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+}
+
+.convictName {
+  flex: none;
+  width: 16%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  overflow: hidden;
+}
+
+.convictArticle {
+  flex: none;
+  width: 18%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  overflow: hidden;
+}
+
+.convictSuspicion {
+  flex: none;
+  width: 9%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+}
+
+.convictJail {
+  flex: none;
+  width: 9%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+}
+
+.convictMoney {
+  flex: none;
+  width: 15%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #4d8cff;
+}
+
+.convictDay {
+  flex: none;
+  width: 13%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+}
+
+.convictStatus {
+  flex: none;
+  width: 9%;
+  box-sizing: border-box;
+  padding: 0 17px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* 在押 = 橙、已释放 = 灰（只覆盖颜色，列宽由 .convictStatus 提供，
+   表头与数据行才会对齐）。 */
+.convictJailed {
+  color: #f7646a;
+}
+
+.convictReleased {
+  color: #7d8794;
+}
+
+.convictAction {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 10%;
+  box-sizing: border-box;
+}
+
+/* 「清空公示名单」待确认态：红框红字，明确提示这一步不可撤销。
+   不能用 :disabled 伪类（cohtml 不支持），只能显式类名切换。 */
+.actionButtonDanger {
+  border-color: #4a2b2b;
+  background: transparent;
+  color: #f7646a;
+}
+
+/* ══ 全屏版式 ═══════════════════════════════════════════════
+   面板从 1180×760 变成 2560×1600 后，只把面板放大是不够的：
+   内部若仍是"固定高度横带"，底部会留下整片空白（玩家已经抱怨过一次）。
+   这里用三件套把全屏空间吃满：
+
+   1. `.cardFill`   —— 卡片吃掉内容区剩余高度（flex-grow）
+   2. `.listScroll` —— 卡片内的长列表在"剩余高度"里滚动（不再写死 max-height）
+   3. `.splitRow*`  —— 横向分栏，让宽屏不被一条竖排内容浪费掉
+   ⚠️ 全部 Flexbox；尺寸明确 px / %；无 Grid / order / align-self / :disabled / min()·max()·clamp() */
+
+/* 长列表滚动体：只负责"伸缩 + 滚动"，外观仍由 .pickList / .convictScroll / .tableScroll 提供。
+   `max-height: none` 用于覆盖列表自身的兜底上限（同优先级、后定义者胜），
+   这样同一个类既能做"有上限的浮层列表"，也能做"吃掉剩余高度的主列表"。 */
+.listScroll {
+  flex: 1 1 auto;
+  min-height: 171px;
+  max-height: none;
+  overflow-y: auto;
+  /* 横向用 auto 而不是 hidden：卡片比列宽总和还窄时（1280 档）宁可出横向滚动条，
+     也不要把右侧的「涨跌 / 操作」列裁掉。 */
+  overflow-x: auto;
+}
+
+/* 表格行容器（停牌清单 / 待审批队列 / 已上市清单 / 政策目录）：与 .listScroll 配对使用。
+   表头留在外面，滚动时始终可见。 */
+.tableScroll {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  /* 同上：表头与行一起横向滚动，任何卡片宽度下都不裁列 */
+  overflow-x: auto;
+}
+
+/* 横向分栏：让 2560 宽的画布承载"左右并排"的内容，而不是一条超长竖排。
+   两个列容器都用 stretch 对齐，于是两列等高，左列的主列表可以吃掉整行高度。 */
+.splitRow {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  width: 100%;
+  max-width: 100%;
+  gap: 17px;
+  box-sizing: border-box;
+}
+
+/* 吃掉剩余高度的分栏行（主列表 + 侧栏的组合）。
+   ⚠️ min-height 必须**显式**写：不写时 flex 项的自动最小高度 = 内容高度，
+   于是侧栏里的长列表（例如"手动停牌"选了 60 家公司）会把整行顶到 2400px 高、
+   把页面撑出屏幕，主列表也就失去了"在剩余高度内滚动"的意义（实测出来的坑）。
+   写了 min-height 后行可以收缩，多出来的内容由下面两个列容器各自滚动承接；
+   视口过矮时行收到这个下限、再由 .content 出页面级滚动条，内容永远不会被切掉。 */
+.splitRowFill {
+  flex: 1 1 auto;
+  min-height: 390px;
+}
+
+/* 弹性列（主列表所在列）。min-height:0 同样是为了让"列里的长列表"能收缩，
+   overflow 只是兜底：视口极矮时列内滚动，绝不压出重叠。 */
+.splitCol {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  gap: 17px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* 固定宽侧栏（参数调节 / 手动操作这类窄内容）。同上。
+   `flex: none` 只约束宽度，高度仍由 align-items: stretch 撑到与整行等高。 */
+.splitColSide {
+  display: flex;
+  flex-direction: column;
+  /* 720px 是**设计宽**（2560 画布下正好），但它必须能收缩：
+     1280 档视口只有 1250px，固定 720px 会把左侧条文列压到 192px ——
+     实测「第 1 条 · 禁止场外配资与对倒交易」被压成一字一行（6 行 × 3 字）。 */
+  flex: 0 1 720px;
+  width: 720px;
+  min-width: 0;
+  min-height: 0;
+  gap: 17px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ══ 市民与机构持仓（合同 §三十四 v1.0）═════════════════════
+   纯 UI 位置调整：卡片从主模组的「市银行」窗口**移动到**本面板
+   「监管」页的下方（组件：CitizenTierCard.tsx）。
+   这里是**样式搬迁**（与主模组 ui\src\exchange\styles.css 原实现一致），
+   刻意保持纯 flex：无 grid / 1fr / minmax / repeat / inline-block /
+   font-family / min()·max()·clamp() / :disabled。 */
+
+/* 区块标题行（与主模组的 .blockHead 同形）。 */
+.blockHead {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 15px;
+  padding-bottom: 10px;
+}
+
+.blockTitle {
+  color: #e6e9ec;
+  font-size: 21px;
+  font-weight: 900;
+}
+
+.blockSub {
+  color: #7d8794;
+  font-size: 16px;
+}
+
+.bankTierSection {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid #262c33;
+  border-radius: 4px;
+  background: #14181c;
+}
+
+.bankTierTable {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.bankTierRow {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-bottom: 1px solid #262c33;
+}
+
+.bankTierHead {
+  padding: 4px 10px;
+  border-bottom: 1px solid #262c33;
+  color: #7d8794;
+  font-size: 16px;
+}
+
+.bankTierName {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  min-width: 112px;
+  color: #e6e9ec;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.bankTierHead .bankTierName {
+  min-width: 112px;
+  color: #7d8794;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.bankTierNote {
+  color: #7d8794;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.bankTierCell {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: right;
+  color: #e6e9ec;
+  font-size: 18px;
+}
+
+/* 冻结额：琥珀色（既有色板 #3d7eff），与持仓市值的白色明显区分 */
+.bankTierFrozen {
+  color: #4d8cff;
+}
+
+/* 合计行高亮：金框 + 加粗 + 深色底 */
+.bankTierTotal {
+  border: 1px solid #3d7eff;
+  border-radius: 4px;
+  background: rgba(61, 126, 255, 0.08);
+  color: #e6e9ec;
+}
+
+.bankTierTotal .bankTierName,
+.bankTierTotal .bankTierCell {
+  color: #e6e9ec;
+  font-weight: 900;
+}
+
+/* 合计行的冻结额仍保持琥珀色（特异性必须高于上面的合计规则） */
+.bankTierTotal .bankTierCell.bankTierFrozen {
+  color: #4d8cff;
+}
+
+
+/* 5% 持股锁定提示行（"以桶代主体"）：只加颜色/字号，不动任何布局几何。 */
+.bankTierLock {
+  color: #d8a23a;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* =====================================================================
+   0.5.5 · 视觉收敛（同主模组）：只改颜色 / 字重 / 行距 / 圆角 / 阴影 /
+   透明边框，不改变任何布局几何。
+   ===================================================================== */
+
+/* 卡片用底色差区分，不再卡片套卡片。 */
+.card,
+.note,
+.catalogCard,
+.stepper,
+.pickList,
+.convictScroll,
+.tableScroll,
+.disclaimer,
+.bankTierSection {
+  border-color: transparent;
+}
+
+/* 说明 / 提示文字行距更宽松。 */
+.noteText,
+.hint,
+.policySummary,
+.lawSummary,
+.disclaimerText,
+.cardExtra {
+  line-height: 1.6;
+}
+
+/* 错误态 / 危险态：红字红边，不用红底。 */
+.actionButtonDanger {
+  border-color: #4a2b2b;
+  color: #f7646a;
+}
+.errorBox,
+.errorText {
+  color: #f7646a;
+}
+
+/* 表格正文行距 1.35。 */
+.tableRow,
+.tableHead,
+.listedRow,
+.listedHead,
+.auditRow,
+.auditHead,
+.convictRow,
+.convictHead,
+.bankTierRow {
+  line-height: 1.35;
+}
+
+/* 标签：中性描边，不再用彩色底。 */
+.tag,
+.tagNeutral {
+  border-color: #6b7480;
+  background: transparent;
+  color: #8b949e;
+}
+
+/* =====================================================================
+   ② 风险警示页签（从「监管」页拆出的独立页签）——**只新增类**，
+   不改动上面任何既有类的 width / height / flex / padding / 字号。
+
+   几何原则：
+     · 列宽 px 定宽（原因列弹性但带 min-width），内容 white-space:nowrap，
+       宁可横向滚动也不换行挤压；
+     · 横向滚动**包住表头与数据行**（.riskTableWrap），两者一起横移，列永远对齐；
+       纵向滚动只在 .riskRowsScroll 里，表头始终可见。
+   颜色原则：全部取自既有色板（#2fa84f / #4d8cff / #3d7eff / #f7646a / #7d8794 /
+   #8b949e / #6b7480 / #e6e9ec），文字对比度 ≥ 4.5:1、标签描边 ≥ 3.5:1。
+   ===================================================================== */
+
+/* ── 摘要行（正常 / ST / *ST / 退市整理 / 已退市）── */
+
+.riskSummaryRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.riskSummaryGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.riskSummaryDot {
+  padding: 0 8px;
+  font-size: 16px;
+  color: #7d8794;
+}
+
+.riskSummaryLabel {
+  font-size: 16px;
+  color: #8b949e;
+}
+
+.riskSummaryValue {
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.riskSummaryNormal {
+  color: #2fa84f;
+}
+
+.riskSummarySt {
+  color: #4d8cff;
+}
+
+.riskSummaryStar {
+  color: #f7646a;
+}
+
+.riskSummaryDelisting {
+  color: #f7646a;
+}
+
+.riskSummaryDelisted {
+  color: #7d8794;
+}
+
+/* 操作参数行（原因 / 重组后名称 / 扩股倍数 / 筛选） */
+.riskControlRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.riskControlLabel {
+  flex: none;
+  font-size: 15px;
+  color: #8b949e;
+}
+
+/* ── 公司名单表格 ──
+   列宽合计（px）：代码 90 + 名称 240 + 现价 112 + 涨跌 100 + 状态 132 +
+   起始日 140 + 原因（弹性，min 280）+ 整理期 112 + 操作 520 = 1726 最小宽。 */
+
+.riskTableWrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  /* 横 + 纵都由**同一个滚动容器**承担：表头与数据行永远同宽、同列对齐
+     （两个滚动容器时，纵向滚动条会把数据行挤窄 15px，列就错位了）。 */
+  overflow: auto;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+/* 表格内层：最小宽 **px 定死**，比容器窄时由 .riskTableWrap 横向滚动。 */
+.riskTableInner {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  min-width: 1726px;
+  box-sizing: border-box;
+}
+
+/* 表头 sticky：纵向滚动时始终可见（主模组「市银行」顶栏已验证 cohtml 支持 sticky）。 */
+.riskTableHead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 0;
+  border-bottom: 1px solid #262c33;
+  background: #1a1f24;
+  line-height: 1.35;
+}
+
+/* 表头文字：独立类（不改 .th），保证不被下面的数据列字号覆盖。 */
+.riskHeadCell {
+  font-size: 13px;
+  font-weight: 700;
+  color: #7d8794;
+}
+
+.riskTableRow {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 0;
+  border-bottom: 1px solid #262c33;
+  line-height: 1.35;
+}
+
+.riskSymbolCell {
+  flex: none;
+  width: 90px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.riskNameCell {
+  flex: none;
+  width: 240px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.riskPriceCell {
+  flex: none;
+  width: 112px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  white-space: nowrap;
+}
+
+.riskChangeCell {
+  flex: none;
+  width: 100px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #e6e9ec;
+  white-space: nowrap;
+}
+
+.riskStateCell {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 132px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+}
+
+.riskSinceCell {
+  flex: none;
+  width: 140px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 16px;
+  color: #e6e9ec;
+  white-space: nowrap;
+}
+
+.riskReasonCell {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 240px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 16px;
+  color: #e6e9ec;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.riskRemainCell {
+  flex: none;
+  width: 112px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 16px;
+  color: #e6e9ec;
+  white-space: nowrap;
+}
+
+.riskActionCell {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  width: 520px;
+  box-sizing: border-box;
+}
+
+/* ── 风险状态标签（彩色标签沿用既有色板，文字 ≥4.5:1、描边 ≥3.5:1）── */
+
+.riskTag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.riskTagNormal {
+  border-color: #2fa84f;
+  color: #2fa84f;
+}
+
+.riskTagSt {
+  border-color: #3d7eff;
+  color: #4d8cff;
+}
+
+.riskTagStar {
+  border-color: #f7646a;
+  color: #f7646a;
+}
+
+/* 退市整理期：同色系但加一层淡底，与 *ST 一眼可分（底色沿用既有红系透明色）。 */
+.riskTagDelisting {
+  border-color: #f7646a;
+  background: rgba(247, 100, 106, 0.10);
+  color: #f7646a;
+}
+
+.riskTagDelisted {
+  border-color: #7d8794;
+  color: #7d8794;
+}
+
+/* ── 操作日志（页签底部）──
+   列宽合计（px）：时间 150 + 公司 380 + 操作类型 220 + 是否手动 140 +
+   原因（弹性，min 300）= 1190 最小宽。 */
+
+.riskLogWrap {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  max-height: 280px;
+  box-sizing: border-box;
+  /* 与公司名单同一套滚动策略：一个容器管两个方向，表头 sticky。 */
+  overflow: auto;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+.riskLogInner {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  min-width: 1190px;
+  box-sizing: border-box;
+}
+
+.riskLogHead,
+.riskLogRow {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 0;
+  border-bottom: 1px solid #262c33;
+  line-height: 1.35;
+}
+
+.riskLogHead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #1a1f24;
+}
+
+.riskLogTimeCell {
+  flex: none;
+  width: 150px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 16px;
+  color: #e6e9ec;
+  white-space: nowrap;
+}
+
+.riskLogCompanyCell {
+  flex: none;
+  width: 380px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.riskLogActionCell {
+  flex: none;
+  width: 220px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 16px;
+  color: #e6e9ec;
+  white-space: nowrap;
+}
+
+.riskLogManualCell {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 140px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+}
+
+.riskLogReasonCell {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 300px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 16px;
+  color: #8b949e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 玩家手动 / 系统自动：蓝色 = 玩家手动，灰色 = 自动判定（与标签同一套色板）。 */
+.riskManualTag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.riskManualOn {
+  border-color: #3d7eff;
+  color: #4d8cff;
+}
+
+.riskManualOff {
+  border-color: #6b7480;
+  color: #8b949e;
+}
+
+/* =====================================================================
+   ③ 股价异动页签（上涨异动 + 下跌异动）——**只新增 `.abn*` 类**，
+   上面任何既有类的 width / height / flex / padding / 字号一律未改动。
+
+   几何原则（与风险警示页同一套）：
+     · 列宽一律 px 定宽，内容 white-space:nowrap（宁可横向滚动也不换行挤压）；
+     · 表头与数据行在**同一个**滚动容器里（.abnTableWrap），两者一起横移 ⇒ 列永远对齐，
+       同时它也是"纵向可滚动祖先"（布局审查的 overflowViewport 规则要求如此）。
+   颜色原则（既有色板，文字对比度实测 ≥ 4.5:1、描边 ≥ 3.5:1）：
+     涨 #f7646a（5.90:1）/ 跌 #2fa84f（5.72:1）/ 警示 #c08a3e（6.25:1）/
+     弱化 #8b949e（5.77:1）/ 描边 #6b7480（3.74:1）。
+   ===================================================================== */
+
+/* ── 顶部摘要（上涨异动 N 只 · 下跌异动 N 只 · 停牌核查 N 只）── */
+
+.abnSummaryRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.abnSummaryGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.abnSummaryDot {
+  padding: 0 8px;
+  font-size: 16px;
+  color: #7d8794;
+}
+
+.abnSummaryLabel {
+  font-size: 16px;
+  color: #8b949e;
+}
+
+.abnSummaryValue {
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.abnSummaryUp {
+  color: #f7646a;
+}
+
+.abnSummaryDown {
+  color: #2fa84f;
+}
+
+.abnSummarySuspend {
+  color: #c08a3e;
+}
+
+/* 方向 / 停牌核查 的筛选与说明行（复用既有 .presetButton / .miniButton，这里只排版） */
+.abnControlRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.abnControlLabel {
+  flex: none;
+  font-size: 15px;
+  color: #8b949e;
+}
+
+/* ── 异动表格 ──
+   列宽合计（px）：代码 90 + 名称 240 + 现价 112 + 涨跌幅 100 + 方向 132 +
+   累计偏离 132 + 触发条件 148 + 进入异动 140 + 解除异动 168 + 停牌核查 112 +
+   公告 130 = 1504 最小宽。 */
+
+.abnTableWrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+.abnTableInner {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  min-width: 1504px;
+  box-sizing: border-box;
+}
+
+.abnTableHead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 0;
+  border-bottom: 1px solid #262c33;
+  background: #1a1f24;
+  line-height: 1.35;
+}
+
+.abnHeadCell {
+  font-size: 13px;
+  font-weight: 700;
+  color: #7d8794;
+}
+
+/* 整行可点（点行 = 打开该股的异动公告）。cursor 不是几何属性。 */
+.abnTableRow {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 0;
+  border-bottom: 1px solid #262c33;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+/* 已解除的行整体压暗一档（仍可读：文字 5.77:1 / 数值走 .up/.down）。 */
+.abnTableRowDone {
+  background: rgba(20, 24, 28, 0.55);
+}
+
+.abnSymbolCell {
+  flex: none;
+  width: 90px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.abnNameCell {
+  flex: none;
+  width: 240px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.abnPriceCell {
+  flex: none;
+  width: 112px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 17px;
+  color: #e6e9ec;
+  white-space: nowrap;
+}
+
+.abnChangeCell {
+  flex: none;
+  width: 100px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #e6e9ec;
+  white-space: nowrap;
+}
+
+.abnDirectionCell {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 132px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+}
+
+.abnDeviationCell {
+  flex: none;
+  width: 132px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #e6e9ec;
+  white-space: nowrap;
+}
+
+.abnTriggerCell {
+  flex: none;
+  width: 148px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 16px;
+  color: #e6e9ec;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.abnDetectCell {
+  flex: none;
+  width: 140px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 16px;
+  color: #e6e9ec;
+  white-space: nowrap;
+}
+
+.abnReleaseCell {
+  flex: none;
+  width: 168px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 16px;
+  color: #e6e9ec;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.abnSuspendCell {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 112px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+}
+
+.abnActionCell {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 130px;
+  box-sizing: border-box;
+}
+
+/* ── 方向标签（↑ 上涨异动 / ↓ 下跌异动）── */
+
+.abnTag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.abnTagUp {
+  border-color: #f7646a;
+  background: rgba(247, 100, 106, 0.10);
+  color: #f7646a;
+}
+
+.abnTagDown {
+  border-color: #2fa84f;
+  background: rgba(47, 168, 79, 0.10);
+  color: #2fa84f;
+}
+
+.abnTagUnknown {
+  border-color: #6b7480;
+  color: #8b949e;
+}
+
+/* 停牌核查：是 = 警示色；否 = 弱化灰。 */
+.abnSuspendOn {
+  border-color: #c08a3e;
+  color: #c08a3e;
+}
+
+.abnSuspendOff {
+  border-color: #6b7480;
+  color: #8b949e;
+}
+
+/* 严重异动：在方向标签后面再加一个（颜色同方向，描边加粗感由底色体现）。 */
+.abnSevereTag {
+  border-color: #f7646a;
+  background: rgba(247, 100, 106, 0.16);
+  color: #f7646a;
+}
+
+/* ── 异动公告弹层 ──
+   为什么 portal 到 body 而不是留在表格里：表格是 overflow:auto 的滚动容器，
+   绝对定位的子元素会被它裁剪；body 上只有本面板用过的 fixed 定位（已验证），
+   因此弹层用 fixed + 居中最省事，也**不会挡住自己的关闭按钮**。 */
+
+.abnModalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.abnModalCard {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 880px;
+  max-width: 100%;
+  max-height: 700px;
+  max-height: 86vh;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #303740;
+  border-radius: 4px;
+  background: #1a1f24;
+  color: #e6e9ec;
+}
+
+.abnModalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 15px;
+  padding: 15px 20px;
+  box-sizing: border-box;
+  border-bottom: 1px solid #262c33;
+  background: #14181c;
+}
+
+.abnModalTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: #e6e9ec;
+  line-height: 1.4;
+}
+
+.abnModalClose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 41px;
+  height: 37px;
+  box-sizing: border-box;
+  border: 1px solid #6b7480;
+  border-radius: 4px;
+  background: #1a1f24;
+  color: #e6e9ec;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.abnModalMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 10px 18px;
+  padding: 12px 20px;
+  box-sizing: border-box;
+  border-bottom: 1px solid #262c33;
+  font-size: 16px;
+  color: #8b949e;
+}
+
+.abnModalBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 10px;
+  padding: 16px 20px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #e6e9ec;
+}
+
+.abnModalParagraph {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #e6e9ec;
+}
+
+.abnModalFootNote {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #8b949e;
+}
+
+.abnModalFoot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  gap: 10px;
+  padding: 14px 20px;
+  box-sizing: border-box;
+  border-top: 1px solid #262c33;
+  background: #14181c;
+}
+
+.abnModalButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 37px;
+  padding: 0 22px;
+  box-sizing: border-box;
+  border: 1px solid #3d7eff;
+  border-radius: 4px;
+  background: rgba(61, 126, 255, 0.10);
+  color: #4d8cff;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* ── 页签条横向兜底（**只新增本类**，.tabBar 的既有声明一个字都没改）──
+   第 8 个页签「股价异动」加进来后，页签总宽 1338px > 1250px 视口（1280 档）：
+   `.panel` 是 overflow:hidden，最右侧页签会被直接裁掉 ⇒ 玩家点不到「法规」。
+   给页签条加横向滚动即可（宽屏 ≥1338px 时内容本就放得下，**零变化**；
+   游戏内 1920/2560 两档都满足，只有窗口化到 1280 左右才会出现滚动）。 */
+.tabBarScroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* =====================================================================
+   ⓪ 「异动预告」区块（「股价异动」页签**最顶部**）——同样**只新增 `.abnFc*` 类**，
+   上面任何既有类的 width / height / flex / padding / 字号一律未改动。
+
+   几何：列宽 px 定宽（代码 90 / 名称 240 / 现价 112 / 涨跌幅 100 /
+        再涨 200 / 再跌 200 / 触发类型 148 / 拥堵 104 / 状态 112 = 1306），
+        `.abnFcTableWrap` 负责 overflow:auto，表头 sticky（复用 .abnTableHead）。
+        为什么给 wrap 加 max-height：预告区在顶部，但它是"附加信息"，
+        不能把下面的「异动名单」挤没 —— 超过 8 行就在自己的容器里滚动。
+   颜色（沿用既有色板，实测对比度 ≥ 4.5:1）：
+        涨 #f7646a / 跌 #2fa84f / 警示 #c08a3e / 弱化 #8b949e / 正文 #e6e9ec。
+   ===================================================================== */
+
+.abnFcTableWrap {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  max-width: 100%;
+  /* 360px ≈ 表头 + 8 行：满数据时整块一次看全，行数更多才在容器内滚动。 */
+  max-height: 360px;
+  box-sizing: border-box;
+  overflow: auto;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+.abnFcTableInner {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  min-width: 1306px;
+  box-sizing: border-box;
+}
+
+/* 预告行：**不可点**（预告没有公告），因此不挂 .abnTableRow（那个类带 cursor:pointer）。 */
+.abnFcRow {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 0;
+  border-bottom: 1px solid #262c33;
+  line-height: 1.35;
+}
+
+.abnFcUpCell {
+  flex: none;
+  width: 200px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 15px;
+  color: #e6e9ec;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.abnFcDownCell {
+  flex: none;
+  width: 200px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+  font-size: 15px;
+  color: #e6e9ec;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 距离数字：等宽感靠 800 字重，不加 font-variant-numeric（cohtml 不支持）。 */
+.abnFcDistanceValue {
+  font-weight: 800;
+  color: #e6e9ec;
+}
+
+.abnFcNearCell {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 104px;
+  box-sizing: border-box;
+  padding: 0 15px 0 0;
+}
+
+.abnFcStateCell {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 112px;
+  box-sizing: border-box;
+  font-size: 15px;
+}
+
+/* 拥堵程度标签（复用 .abnTag 的盒子，只给颜色）。 */
+.abnFcNear {
+  border-color: #c08a3e;
+  background: rgba(192, 138, 62, 0.12);
+  color: #c08a3e;
+}
+
+.abnFcClose {
+  border-color: #6b7480;
+  color: #8b949e;
+}
+
+.abnFcCongestionNone {
+  font-size: 15px;
+  color: #8b949e;
+}
+
+/* 状态列：正常 = 正文色；已异动 = 警示色；数据不足 = 弱化灰。 */
+.abnFcStateNormal {
+  font-size: 15px;
+  color: #e6e9ec;
+}
+
+.abnFcStateAbnormal {
+  font-size: 15px;
+  font-weight: 800;
+  color: #c08a3e;
+}
+
+.abnFcStateNoData {
+  font-size: 15px;
+  color: #8b949e;
+}
+
+/* 已触发：距离两列都显示它（不再给假数字）。 */
+.abnFcTriggered {
+  font-size: 15px;
+  font-weight: 800;
+  color: #c08a3e;
+}
+
+/* ── T-20261104-364 上市公司「点击定位」────────────────────────
+   名称列内层可点击文字：与正文同色同字号（不破坏列布局），
+   悬停变主题强调色 + 下划线；cohtml 无原生 <a> 焦点环，用 outline 兜键盘。 */
+.locateLink {
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px dashed transparent;
+}
+
+.locateLink:hover {
+  color: #7fb3ff;
+  border-bottom-color: #7fb3ff;
+}

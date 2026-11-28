@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "backend": "native",
+  "rasterEngine": "pdfium",
+  "source": "saved",
+  "inputPath": "C:\\Users\\蔡杨坤\\Documents\\ChatGPT\\天际线2交易所模组\\docs\\qa\\v055.pdf",
+  "sourceSha256": "02e2dc3e8716ff3c28d1abee0fa3bafaf2a4425d3e4e1c19702f7c3aafa86a98",
+  "dpi": 110,
+  "pageCount": 10,
+  "images": [
+    {
+      "index": 1,
+      "page": 1,
+      "path": "C:\\Users\\蔡杨坤\\Documents\\ChatGPT\\天际线2交易所模组\\docs\\qa\\preview-v8\\page-0001.png",
+      "width": 910,
+      "height": 1287,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 74418
+    },
+    {
+      "index": 2,
+      "page": 2,
+      "path": "C:\\Users\\蔡杨坤\\Documents\\ChatGPT\\天际线2交易所模组\\docs\\qa\\preview-v8\\page-0002.png",
+      "width": 910,
+      "height": 1287,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 153300
+    },
+    {
+      "index": 3,
+      "page": 3,
+      "path": "C:\\Users\\蔡杨坤\\Documents\\ChatGPT\\天际线2交易所模组\\docs\\qa\\preview-v8\\page-0003.png",
+      "width": 910,
+      "height": 1287,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 178894
+    },
+    {
+      "index": 4,
+      "page": 4,
+      "path": "C:\\Users\\蔡杨坤\\Documents\\ChatGPT\\天际线2交易所模组\\docs\\qa\\preview-v8\\page-0004.png",
+      "width": 910,
+      "height": 1287,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 223911
+    },
+    {
+      "index": 5,
+      "page": 5,
+      "path": "C:\\Users\\蔡杨坤\\Documents\\ChatGPT\\天际线2交易所模组\\docs\\qa\\preview-v8\\page-0005.png",
+      "width": 910,
+      "height": 1287,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 188693
+    },
+    {
+      "index": 6,
+      "page": 6,
+      "path": "C:\\Users\\蔡杨坤\\Documents\\ChatGPT\\天际线2交易所模组\\docs\\qa\\preview-v8\\page-0006.png",
+      "width": 910,
+      "height": 1287,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 240700
+    },
+    {
+      "index": 7,
+      "page": 7,
+      "path": "C:\\Users\\蔡杨坤\\Documents\\ChatGPT\\天际线2交易所模组\\docs\\qa\\preview-v8\\page-0007.png",
+      "width": 910,
+      "height": 1287,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 246406
+    },
+    {
+      "index": 8,
+      "page": 8,
+      "path": "C:\\Users\\蔡杨坤\\Documents\\ChatGPT\\天际线2交易所模组\\docs\\qa\\preview-v8\\page-0008.png",
+      "width": 910,
+      "height": 1287,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 176210
+    },
+    {
+      "index": 9,
+      "page": 9,
+      "path": "C:\\Users\\蔡杨坤\\Documents\\ChatGPT\\天际线2交易所模组\\docs\\qa\\preview-v8\\page-0009.png",
+      "width": 910,
+      "height": 1287,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 154381
+    },
+    {
+      "index": 10,
+      "page": 10,
+      "path": "C:\\Users\\蔡杨坤\\Documents\\ChatGPT\\天际线2交易所模组\\docs\\qa\\preview-v8\\page-0010.png",
+      "width": 910,
+      "height": 1287,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 84181
+    }
+  ],
+  "missingFonts": []
+}

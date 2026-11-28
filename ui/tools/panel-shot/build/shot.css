@@ -1,0 +1,5115 @@
+/*!*******************************************************************************************************************************************************************************************!*\
+  !*** css D:\FromC\Documents\ChatGPT\天际线2交易所模组\citizen-ui\node_modules\css-loader\dist\cjs.js??ruleSet[1].rules[1].use[1]!D:\FromC\Documents\ChatGPT\天际线2交易所模组\ui\src\exchange\styles.css ***!
+  \*******************************************************************************************************************************************************************************************/
+/*
+ * 天际线金融交易所 · 仿东方财富手机版（纵向信息流）
+ *
+ * 颜色约定：**涨 = 红（.up），跌 = 绿（.down）**，遵循中国市场 / 东方财富习惯，
+ * 行情列表、大字价格、盈亏、因子条、蜡烛图全局一致。
+ *
+ * 布局注意：CS2 的 cohtml/Gameface 引擎不支持 CSS Grid（display:grid / grid-template-* /
+ * 1fr / minmax() / repeat()）、min()/max()/clamp()、:disabled 伪类、align-self 与 font 简写。
+ * 本文件统一使用 Flexbox；禁用态用 React 切换的 *Disabled 类名表达。
+ */
+
+.up_nVr {
+  color: #e5726f !important;
+}
+
+.down_Veb {
+  color: #3f9e6a !important;
+}
+
+/* ---------- 常驻入口按钮（右上角信息条 / 官方模组菜单） ---------- */
+
+
+/* 常驻入口的样式。不写 width:100%，以便在横向信息条与纵向菜单面板中都正常显示。 */
+.menuEntry_Up5 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 263px;
+  min-height: 65px;
+  padding: 8px 20px 8px 8px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: #15181a;
+  color: #e9e6dd;
+  /* 不要写 font-family（尤其 inherit）：cohtml 下 <button> 的 inherit 会落到不含 CJK 字形的字体，
+     表现为入口按钮的中文变成一串 □。面板里的文字能用，正是因为它们没有声明 font-family。 */
+  font-size: 24px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+
+
+.launcherMark_WJV {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 58px;
+  height: 50px;
+  border-radius: 4px;
+  background: #e9e6dd;
+  color: #141311;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.launcherText_OI1 {
+  white-space: nowrap;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.liveDot_eUQ {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.live_wgv {
+  background: #3f9e6a;
+}
+
+.offline_CNk {
+  background: #e05a5f;
+}
+
+/* ---------- 面板外框 ---------- */
+
+/*
+ * 遮罩层：只负责铺满与点击拦截。
+ * 不再用 justify-content / align-items 定位面板 —— cohtml 下 flex 对齐基准
+ * 会被坏掉的祖先尺寸带偏（实测面板被推到 x≈2085，右侧 600px 切出屏幕外）。
+ * 面板自己用 position:fixed + top/right 定位，完全不依赖这一层。
+ */
+.overlay_eDc {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 100%;
+  overflow: hidden;
+  z-index: 2147482000;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* 面板锚点：仅用于几何测量，不参与布局 */
+/* 面板锚点：仅用于几何测量，不参与布局（面板自身 fixed 定位） */
+.panelAnchor_B4M {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* 未建设金融办公楼时的警告条 */
+.buildingWarning_D0b {
+  flex: none;
+  padding: 16px 24px;
+  border-bottom: 1px solid #26292b;
+  background: rgba(233, 230, 221, 0.06);
+  color: #e5726f;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+/* ---------- 1b. 顶部大盘指数条（固定，不随滚动） ---------- */
+
+/*
+ * 大盘指数条（顶栏中段）。
+ *
+ * 【版面恢复 0.5.4 之前（玩家要求原版）】这里回到「单行 + overflow:hidden」：
+ * 指数条放在标题与右侧按钮之间，宽度不足时由顶栏裁剪，不换行。
+ */
+.indexBlock_VsG {
+  display: flex;
+  align-items: center;
+  /* 不再放涨跌家数 / 迷你走势线 / 口径说明：这三项在 cohtml 里会把指数条撑成多行。
+     保留的子项（名称、点位、成交额）全部 nowrap，空间不足时整体换行，不逐字竖排。 */
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  overflow: visible;
+}
+
+.indexIdentity_Vi9 {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+}
+
+.indexName_JOH {
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.indexCode_JyG {
+  padding: 1px 8px;
+  border: 1px solid #3a3d3f;
+  border-radius: 3px;
+  background: #15181a;
+  color: #a09b91;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.indexQuote_WWN {
+  display: flex;
+  flex: none;
+  gap: 16px;
+}
+
+.indexValue__44 {
+  white-space: nowrap;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.indexChange_ADB {
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.indexChangePct_LLv {
+  margin-left: 8px;
+}
+
+.indexBreadth_m8V {
+  flex: none;
+  color: #a09b91;
+  font-size: 16px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.indexTurnover_hV1 {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  color: #a09b91;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.indexTurnover_hV1 strong {
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* ---------- 三栏主体 ---------- */
+
+/*
+ * 三栏主体：恢复 0.5.4 之前的排布（玩家要求原版）。
+ * 三列宽度是设计定值（左 640 / 中弹性 / 右 800）；宽度不足时中栏会被压窄，
+ * 这是原版行为（已知代价：1280 档中栏会被挤到极窄，价格/盘口逐字竖排，玩家接受）。
+ */
+.body_uo5 {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 左栏：标的纵向列表 + 关键数据网格 */
+.colLeft_WTu {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 640px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid #26292b;
+  background: #15181a;
+}
+
+/* ScrollArea 内部内容列（外层 .colLeftScroll 已负责滚动）
+   T-20261105-007：原 `flex:none; width:100%` 让内容列恒等于整列宽 640，
+   而兄弟节点 .scrollBar 还要再占 16px ⇒ scrollRow 内容宽 656 > 624，
+   每一行标的都被记一次 spillText（40 条/轮）。改为参与弹性分配：
+   内容列 = 滚动条之外的剩余宽度，行不再溢出；列宽分配与原版一致
+   （原版注释里"由左栏裁剪"实际裁不掉，只是把溢出留给审计计分）。 */
+.colLeftInner_Rfj {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.colLeftScroll_QUP {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 中栏：周期标签 + 蜡烛图（弹性，2560 下约 1120px）。
+   恢复 0.5.4 之前的 min-width:0（不再给 440px 下限、不再用 body 横向滚动兜底）。 */
+.colCenter_weK {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  /* 窄视口下允许纵向滚动：宁可让玩家滚，也不要把内容裁掉或让两层重叠
+     （设计视口 1600 高时内容正好装下，不会出现滚动条） */
+  overflow-y: auto;
+  background: #0f1112;
+}
+
+/* 右栏：标签栏 + 标签内容（固定 800px） */
+.colRight_ins {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 800px;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid #26292b;
+  background: #15181a;
+}
+
+/* 标的纵向列表：每个标的一行「名称 / 代码 / 最新价 / 涨跌幅」 */
+.assetList_GN9 {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+/*
+ * ---------- 标的列表的「固定上限高度 + 内部偏移滚动」窗口 ----------
+ *
+ * 为什么这么写：
+ *  - cohtml 不支持 -webkit-scrollbar / scrollbar-width / scrollbar-color，滚动条必须自绘；
+ *  - overflow:hidden 在 cohtml 里只做视觉裁剪、**不参与布局**，所以窗口高度用显式
+ *    height = min(内容高度, 上限) 锁死（由 JS 给出，见 OffsetScroll），
+ *    内容位移用 transform: translateY(-offset)（transform 不影响布局尺寸）。
+ *    这样无论标的列表多长，左栏与面板的尺寸都不会被撑开。
+ *  - 三列宽度是固定分区（左 640 / 中弹性 / 右 800），滚动条作为列表的兄弟节点
+ *    只占用左栏内部 13px（12px 轨道 + 1px 分隔线），不改变任何列的宽度。
+ */
+.offsetHost_Niq {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 内容 + 滚动条：一行两列，行高由可视窗口的显式高度决定 */
+.offsetRow_EwH {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 可视窗口：视觉裁剪。max-height 是「JS 未测量前」的兜底上限，绝不允许被内容撑高 */
+.offsetViewport_tDw {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* 被偏移的内容列：自身高度=内容高度，位移只走 transform，不产生滚动位置 */
+.offsetContent_Rgn {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+
+.assetItem_ljI {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 1px solid #26292b;
+  background: transparent;
+  color: #e9e6dd;
+  text-align: left;
+  cursor: pointer;
+}
+
+.assetItem_ljI:hover {
+  background: #1b1e20;
+}
+
+.assetItemActive_MKZ {
+  background: rgba(233, 230, 221, 0.06);
+  box-shadow: inset 2px 0 #e9e6dd;
+}
+
+.assetItemLocked_S21 {
+  opacity: 0.55;
+}
+
+.assetNameCell__5Z {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 1px;
+  min-width: 0;
+}
+
+.assetNameCell__5Z strong {
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assetNameCell__5Z small {
+  color: #a09b91;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.assetPriceCell_xpr {
+  flex: none;
+  width: 135px;
+  text-align: right;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.assetChangeCell_XdB {
+  flex: none;
+  width: 105px;
+  text-align: right;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.assetLock_sDg {
+  position: absolute;
+  top: 3px;
+  right: 10px;
+  padding: 1px 8px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: rgba(233, 230, 221, 0.06);
+  color: #e9e6dd;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/*
+ * 面板改为视口自适应（东财手机版形态）。
+ * cohtml 的实际 CSS 视口远小于窗口物理分辨率（高 DPI 缩放）：
+ * 之前按 1700x1010 设计，面板只占屏幕右侧约一半，底部标签栏/下单区全部跑到屏幕外。
+ * 先给固定高度兜底，再用 vh 覆盖；overflow:hidden 保证任何情况下内容都不画到面板之外。
+ */
+/*
+ * 面板：全屏 + **左上角锚定**。
+ * cohtml 里 position:fixed 会退化为相对被撑宽的 body 定位，
+ * right / justify-content:flex-end 这类右锚定会落在错误基准上（实测面板被推到 x≈2085）。
+ * left:0 / top:0 无论 body 多宽都落在屏幕左上角，天然免疫。
+ * 尺寸先写实测视口值兜底，再用 100vw/100vh 覆盖。
+ */
+.panel_wPt {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 2560px;
+  width: 100vw;
+  height: 1600px;
+  height: 100vh;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: #0f1112;
+  color: #e9e6dd;
+}
+
+
+/*
+ * 宽度护栏：面板内不允许任何子元素把面板（进而把 portal 目标 body）撑宽。
+ * 候选元凶：标的条 18x132px 的 nowrap 行、蜡烛图 SVG、表格行、滚动行。
+ */
+.panel_wPt > * {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.body_uo5,
+.colLeft_WTu,
+.colLeftScroll_QUP,
+.colCenter_weK,
+.colRight_ins,
+.tabBody_j2T,
+.scrollHost_TLo,
+.scrollRow_VKz,
+.scrollContent_tUy,
+.selectorHead_Qru,
+.assetList_GN9,
+.offsetHost_Niq,
+.offsetRow_EwH,
+.offsetViewport_tDw,
+.offsetContent_Rgn,
+.quoteBlock_R7S,
+.periodBar_UV6,
+.chartSection_tPr,
+.candleWrap_VCC,
+.candleSvg_dKj,
+.metricsGrid_si1,
+.unlockBanner_z4E,
+.tabPanel_Jfb,
+.table_Wcn,
+.tabBar_tik,
+.orderBar_eSa {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+/* 蜡烛图与表格同样不允许超出面板 */
+.candleSvg_dKj,
+.candleWrap_VCC,
+.chartSection_tPr,
+.table_Wcn {
+  width: 100%;
+  max-width: 100%;
+}
+/*
+ * 自绘滚动条宿主（cohtml 不支持浏览器原生的滚动条伪元素，故完全自绘）：
+ * flex 行 → [可滚动内容 flex:1 1 auto] + [轨道 flex:none 10px]。
+ */
+.scrollHost_TLo {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 滚动行：[可滚动内容] + [自绘滚动条] */
+.scrollRow_VKz {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+/*
+ * 自绘滚动条的竖条：恢复 0.5.4 之前的 content-box 写法（width:15px + border-left:1px）。
+ */
+.scrollBar_txB {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  width: 15px;
+  padding: 1px 0;
+  background: #0f1112;
+  border-left: 1px solid #26292b;
+}
+
+.scrollArrow_adF {
+  flex: none;
+  width: 14px;
+  height: 19px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #928d83;
+  font-size: 12px;
+  line-height: 19px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.scrollArrow_adF:hover {
+  color: #e9e6dd;
+}
+
+.scrollTrack_xU3 {
+  position: relative;
+  flex: 1 1 auto;
+  width: 10px;
+  margin: 2px 0;
+  border-radius: 4px;
+  background: #1b1e20;
+}
+
+.scrollThumb_DvP {
+  position: absolute;
+  left: 0;
+  width: 10px;
+  border-radius: 4px;
+  background: #6f6b63;
+}
+
+.scrollThumb_DvP:hover {
+  background: #a09b91;
+}
+
+/* 滚动提示条：占据布局位置（不浮在内容上，避免遮住数值）；内容未溢出时整条不渲染 */
+.scrollHint_voM {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  min-height: 25px;
+  padding: 0 16px;
+  border-top: 1px solid #26292b;
+  background: #0f1112;
+  color: #a09b91;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* 左列：行情信息流，自身滚动，右列不受影响 */
+
+
+
+
+
+
+
+/* ---------- 1. 顶部标题栏 ---------- */
+
+/*
+ * 顶栏基础规则：单行 flex（市银行 / 空状态面板复用）。
+ *
+ * 主交易所改成 .topBarStacked 的**固定两行**结构（见下）：
+ *   cohtml 真机实测：让顶栏自己 flex-wrap 时，指数条会被压到 1 字宽，
+ *   「涨/跌/平」逐字竖排 12 行，把顶栏从 ~100px 撑到 ~330px，
+ *   同时把「小窗 / 暂停 / 关闭」挤到顶栏中间，玩家找不到关闭按钮。
+ *   因此不再依赖"宽度不够自动换行"，而是显式两行。
+ */
+.topBar_u74 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 8px 24px;
+  height: auto;
+  min-height: 72px;
+  box-sizing: border-box;
+  overflow: visible;
+  padding: 8px 24px;
+  border-bottom: 1px solid #26292b;
+  background: #15181a;
+}
+
+/* 主交易所顶栏：第一行 [标题][统计/状态/按钮]，第二行 [综合指数][期货指数]。 */
+.topBarStacked_foT {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+/* 顶栏内的一行。行内允许换行兜底，但每个子项都按内容宽度排，绝不被压成逐字竖排。 */
+.topBarRow_UYt {
+  display: flex;
+  align-items: center;
+  /* cohtml 不支持 flex 项的 margin-left:auto，用 space-between 把右侧按钮钉在行尾。 */
+  justify-content: space-between;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  min-width: 0;
+}
+
+/* 顶栏左侧标题块。
+   原版 `flex: 1 1 auto` 在允许换行后会**吞满整行**（实测评 1840px），把右侧按钮簇挤到第三行，
+   顶栏因此涨到 211px。改成 `flex: 0 1 auto`：只占内容宽（123px），与右侧按钮簇同行，
+   指数条独占第二行 ⇒ 顶栏两行 138px。紧凑档（<1280）另有覆盖，仍是 1 1 auto。 */
+.topBarLeft_sBK {
+  display: flex;
+  align-items: center;
+  /* 不收缩：副标题（城市名 · 城市联动市场）在 cohtml 里被压窄会逐段换行，
+     直接把标题行撑到 3 行高；按内容取宽即可，顶栏宽度足够。 */
+  flex: 0 0 auto;
+  gap: 12px;
+}
+
+.topBarMark_ErC {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 40px;
+  border-radius: 3px;
+  background: #e9e6dd;
+  color: #141311;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.topBarTitles_uKy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.topBarTitle_KOk {
+  overflow: hidden;
+  font-size: 24px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topBarSub_Bdy {
+  overflow: hidden;
+  color: #a09b91;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topBarRight_FFM {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+}
+
+.topBarStatus_PzF {
+  color: #a09b91;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.closeButton_lRU {
+  min-width: 88px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #3b2a2b;
+  border-radius: 4px;
+  background: transparent;
+  color: #e5726f;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.closeButton_lRU:hover {
+  border-color: #e5726f;
+}
+
+.pauseButton_OAd {
+  min-width: 88px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: transparent;
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pauseButton_OAd:hover {
+  border-color: #b9b3a5;
+}
+
+.pauseButton_OAd.paused_prx {
+  border-color: rgba(47, 168, 79, 0.70);
+  color: #3f9e6a;
+}
+
+/* ---------- 2. 标的选择条 ---------- */
+
+
+
+.selectorHead_Qru {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #26292b;
+  background: #15181a;
+}
+
+.selectorCount_WjC {
+  margin-left: auto;
+  color: #a09b91;
+  font-size: 14px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.assetSearch_SCr {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  margin: 12px 16px 0;
+  padding: 0 12px;
+  border: 1px solid #343739;
+  border-radius: 4px;
+  background: #0f1112;
+}
+
+.assetSearchIcon_LE4 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: #928d83;
+}
+
+.assetSearchInput_XoD {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #e9e6dd;
+  /* 不写 font-family：cohtml 下 inherit 会落到不含 CJK 字形的字体，占位符「搜索名称 / 代码 / ID」不显示。 */
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.assetSearchClear_X6H,
+.assetEmpty_P1U button {
+  flex: none;
+  min-height: 32px;
+  padding: 3px 8px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: transparent;
+  color: #a09b91;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.assetResultCount_ixK {
+  flex: none;
+  padding: 8px 16px 0;
+  color: #928d83;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.assetEmpty_P1U {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 132px;
+  padding: 16px;
+  color: #a09b91;
+  text-align: center;
+}
+
+.assetEmpty_P1U strong {
+  color: #e9e6dd;
+  font-size: 18px;
+}
+
+.assetEmpty_P1U span {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.kindSwitch_Ncj {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: #0f1112;
+}
+
+.kindSwitch_Ncj button {
+  min-width: 96px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #a09b91;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.kindSwitch_Ncj button.kindActive_CBQ {
+  background: #e9e6dd;
+  color: #141311;
+}
+
+/* ---------- 3. 大字价格区 ---------- */
+
+/* 中栏内容栈：OffsetScroll 内的纵向容器，各块保持自己的高度（不互相挤压） */
+.centerStack_Jbp {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.quoteBlock_R7S {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 8px;
+  /* 压缩非核心内边距：给下面的 K 线（620）与持仓分布（340）腾地方 */
+  padding: 8px 24px 12px;
+  border-bottom: 1px solid #26292b;
+  background: #0f1112;
+}
+
+.quoteTop_B8U {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.quoteIdentity_Su8 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.quoteName_dvx {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.quoteSymbol_oPr {
+  color: #a09b91;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.quoteTag_XIM {
+  padding: 2px 8px;
+  border: 1px solid #26292b;
+  border-radius: 3px;
+  background: rgba(233, 230, 221, 0.06);
+  color: #e9e6dd;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* 新股上市（v0.5.5）：只**新增**这一个样式类，不改上面任何既有规则、不改配色。
+   quoteIdentity 本来就是 flex-wrap: wrap，所以两个标签（新股剩余天数 / 限售股占比）会自动换行。 */
+.quoteTagNew_zL2 {
+  padding: 2px 8px;
+  border: 1px dashed #3a3d3f;
+  border-radius: 3px;
+  background: rgba(201, 150, 78, 0.10);
+  color: #c9964e;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+
+
+.quoteStat_fJv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 112px;
+}
+
+.quoteStat_fJv span {
+  color: #928d83;
+  font-size: 14px;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.quoteStat_fJv strong {
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* 行情统计行：流动性 / 全民金融 / 当前冲击 / 交易中心 */
+.quoteStats_qEZ {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  /* 允许收缩：窄视口下自己换行，而不是把 quoteTop 撑宽（原来 flex:none 会溢出 129px） */
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 8px 24px;
+}
+.bigPriceRow_C3V {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.bigPrice_IfR {
+  font-size: 64px;
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.bigChange_rox {
+  padding-bottom: 8px;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.bigChangePct_Ce7 {
+  margin-left: 12px;
+  font-size: 20px;
+}
+
+/* 五档盘口样式：只有一档真实数据（买一/卖一），不编造档位 */
+.bookPanel_ebu {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 4px;
+}
+
+.bookRow_gYq {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  /* 30：盘口两行共省下 26px，行高足够，不裁字 */
+  min-height: 30px;
+  padding: 0 16px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: #0f1112;
+}
+
+.bookLevel_iOU {
+  flex: none;
+  width: 72px;
+  color: #a09b91;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.bookPrice_KFX {
+  flex: 1 1 auto;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* 卖一在上（红），买一在下（绿），符合盘口习惯 */
+.bookAsk_JAq .bookPrice_KFX {
+  color: #e5726f;
+}
+
+.bookBid_ZgG .bookPrice_KFX {
+  color: #3f9e6a;
+}
+
+/* ---------- 3. 周期标签 ---------- */
+
+.periodBar_UV6 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  padding: 4px 24px;
+  border-bottom: 1px solid #26292b;
+  background: #15181a;
+}
+
+.periodButton_ZsD {
+  flex: none;
+  min-width: 72px;
+  min-height: 32px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: #0f1112;
+  color: #a09b91;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.periodButton_ZsD:hover {
+  border-color: #343739;
+}
+
+.periodButton_ZsD.periodActive_u0L {
+  border-color: #b9b3a5;
+  background: rgba(233, 230, 221, 0.09);
+  color: #e9e6dd;
+}
+
+.periodNote_DBA {
+  margin-left: auto;
+  color: #928d83;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---------- 4. 蜡烛图 ---------- */
+
+/* K 线区：固定高度、不参与收缩（K 线必须 ≥620px，玩家反馈的就是它被压小） */
+.chartSection_tPr {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-height: 0;
+  padding: 4px 24px 0;
+  border-bottom: 1px solid #26292b;
+}
+
+.candleWrap_VCC {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-height: 0;
+  gap: 8px;
+}
+
+.candleSvg_dKj {
+  display: block;
+  /* 固定 620px：这是设计基准，任何视口都不压缩（不够高时整列滚动） */
+  flex: none;
+  min-height: 620px;
+  width: 100%;
+  height: 620px;
+}
+
+.chartGrid_iMY {
+  stroke: #26292b;
+  stroke-width: 1;
+}
+
+/* 涨 = 红 */
+.candleUp_KOM {
+  fill: #e05a5f;
+}
+
+.wickUp_Yyu {
+  stroke: #e05a5f;
+  stroke-width: 1.4;
+}
+
+.volumeUp_wPH {
+  fill: rgba(224, 90, 95, 0.45);
+}
+
+/* 跌 = 绿 */
+.candleDown_UFM {
+  fill: #3f9e6a;
+}
+
+.wickDown_aRr {
+  stroke: #3f9e6a;
+  stroke-width: 1.4;
+}
+
+.volumeDown_s0X {
+  fill: rgba(63, 158, 106, 0.45);
+}
+
+/* ---------- 分时线（「分时」周期）：整条线按**当日涨跌**一个颜色 ---------- */
+
+/* 折线的几何（线宽 1.6 / 无填充）与改前完全一致，这里只留几何，颜色交给下面三档。 */
+.closeLine_QvM {
+  stroke-width: 1.6;
+  fill: none;
+}
+
+/* 涨 = 红：当日涨跌幅 > 0（与 .up 同一套色，不再用固定的强调蓝）。 */
+.closeLineUp_CQc {
+  stroke: #e05a5f;
+}
+
+/* 跌 = 绿：当日涨跌幅 < 0（与 .down 同一套色）。 */
+.closeLineDown_awI {
+  stroke: #3f9e6a;
+}
+
+/* 平 = 中性灰：#a09b91（次文字色）。
+   为什么不用骨白：骨白是「强调 / 可操作」色（按钮、选中框、滑块亮部都用它），
+   把它用在"没有方向"的行情上会被误读成"处于强调态"；灰表示无方向更准确。 */
+.closeLineFlat_wCv {
+  stroke: #a09b91;
+}
+
+/* 分时线下的面积：与线同色、12% 透明度（纯 rgba，不用 gradient）。
+   底边固定在价格轴基线，因此不越界、不影响量柱区域，也不改变任何布局几何。 */
+.closeArea_blm {
+  stroke: none;
+}
+
+.closeAreaUp_w65 {
+  fill: rgba(224, 90, 95, 0.10);
+}
+
+.closeAreaDown_wpE {
+  fill: rgba(63, 158, 106, 0.10);
+}
+
+.closeAreaFlat_Ggp {
+  fill: rgba(160, 155, 145, 0.10);
+}
+
+.axisLabel_U_M {
+  fill: #928d83;
+  font-size: 14px;
+}
+
+.axisLabelEnd_D40 {
+  fill: #928d83;
+  font-size: 14px;
+  text-anchor: end;
+}
+
+.chartLegend_dcp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: none;
+  gap: 20px;
+  padding-bottom: 2px;
+  color: #a09b91;
+  font-size: 14px;
+}
+
+.legendUp_G_S,
+.legendDown_smo {
+  display: flex;
+  width: 10px;
+  height: 10px;
+  margin-left: 4px;
+  border-radius: 2px;
+}
+
+.legendUp_G_S {
+  background: #e05a5f;
+}
+
+.legendDown_smo {
+  background: #3f9e6a;
+}
+
+.chartLegendNote_uXz {
+  margin-left: auto;
+  color: #928d83;
+  white-space: nowrap;
+}
+
+.chartPlaceholder_NoS {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 620px;
+  color: #928d83;
+  font-size: 14px;
+}
+
+/* ---------- 5. 关键数据网格（4 列，数值不截断） ---------- */
+
+.metricsGrid_si1 {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 1px;
+  border-bottom: 1px solid #26292b;
+  background: #232628;
+}
+
+/*
+ * 关键数据格子：**恢复 0.5.4 之前的 width:25%**（4 格一行，每格约 156px）。
+ * 已知代价（玩家明确接受）：`$25,000,000.00` 这类长金额无断行机会，会画到隔壁格子；
+ * 这是原版排版的固有行为，本次回退不再修。
+ */
+.metricCell_Pzv {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 25%;
+  gap: 4px;
+  padding: 12px 16px;
+  background: #15181a;
+}
+
+.metricCell_Pzv span {
+  color: #928d83;
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: none;
+}
+
+/* 数值不使用省略号截断，宁可换行也要显示完整 */
+.metricCell_Pzv strong {
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* ---------- 股票解锁提示 ---------- */
+
+.unlockBanner_z4E {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 8px;
+  padding: 12px 24px;
+  border-bottom: 1px solid #26292b;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.unlockHeader_mNv {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.lockTag_ARc {
+  padding: 2px 8px;
+  border: 1px solid #26292b;
+  border-radius: 3px;
+  background: rgba(233, 230, 221, 0.06);
+  color: #e9e6dd;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.unlockText_VYp {
+  color: #a09b91;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.unlockTrack_kZd {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #232628;
+}
+
+.unlockFill_wHQ {
+  display: block;
+  height: 100%;
+  background: #4a4d4f;
+}
+
+/* ---------- 8. 底部标签栏 + 内容区 ---------- */
+
+.tabNavigator_LjI {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+
+.tabGroups_hWs {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  height: 44px;
+  border-bottom: 1px solid #2f3234;
+  background: #0f1112;
+}
+
+.tabGroupButton_SoJ {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #a09b91;
+  /* 不写 font-family：cohtml 下按钮的 inherit 会落到不含 CJK 字形的字体，
+     分组页签「交易/资产/策略/资讯」会被渲染成 □□。 */
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tabGroupButton_SoJ:hover {
+  color: #e9e6dd;
+}
+
+.tabGroupButton_SoJ.tabGroupActive_eTD {
+  border-bottom-color: #e9e6dd;
+  background: #171a1c;
+  color: #e9e6dd;
+}
+
+.tabBar_tik {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  height: 55px;
+  border-bottom: 1px solid #26292b;
+  background: #15181a;
+}
+
+/*
+ * 标签按钮：恢复 0.5.4 之前的写法（不给 <button> 加 display:flex）。
+ * 已知代价（玩家接受）：.tabBadge 是块级 flex，会落到标签文字下面一行，角标下半截被标签栏裁剪。
+ */
+.tabBarButton_Moo {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #a09b91;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tabBarButton_Moo:hover {
+  color: #e9e6dd;
+}
+
+.tabBarButton_Moo.tabBarActive_JI3 {
+  border-bottom-color: #e9e6dd;
+  color: #e9e6dd;
+}
+
+/* 标签内容：右栏内的弹性滚动带（约 1200px 高），持仓一屏可显示 10 行以上 */
+.tabBody_j2T {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: #0f1112;
+}
+
+.scrollContent_tUy {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.tabPanel_Jfb {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+}
+
+.accountSection_Pdh,
+.tabSection_YZv {
+  flex: none;
+  padding: 16px 24px;
+  border-bottom: 1px solid #26292b;
+}
+
+.sectionTitle_MQV,
+.statusLabel__kd {
+  margin-bottom: 16px;
+  color: #a09b91;
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: none;
+}
+
+.statusText_xBO {
+  color: #e9e6dd;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.equityValue_gXq {
+  margin-bottom: 20px;
+  font-size: 40px;
+  font-weight: 600;
+}
+
+.feeLine_jsi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: #0f1112;
+  color: #a09b91;
+  font-size: 18px;
+}
+
+.feeLine_jsi strong {
+  color: #e9e6dd;
+  font-size: 24px;
+}
+
+.marginAlert_nzw {
+  margin-top: 16px;
+  padding: 8px 12px;
+  border-left: 3px solid #e05a5f;
+  background: rgba(247, 100, 106, 0.08);
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.accountActions_iXf {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.accountActions_iXf button,
+.closeRow_Wg_ {
+  flex: 1 1 0;
+  min-height: 48px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: #15181a;
+  color: #e9e6dd;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.accountActions_iXf button:hover,
+.closeRow_Wg_:hover {
+  border-color: #b9b3a5;
+}
+/* ---------- 手续费设置（资金标签页内） ---------- */
+
+.feeSection_QYv {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid #26292b;
+}
+
+.feeSection_QYv .sectionTitle_MQV {
+  margin-bottom: 0;
+}
+
+.feeNote_kmm {
+  color: #928d83;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.feeControl_Qqu {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 4px;
+  padding: 12px 12px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: #0f1112;
+}
+
+.feeControlHead_CmD {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #a09b91;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.feeValue_d0i {
+  color: #e9e6dd;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+
+
+.feeHint_MpS {
+  color: #a09b91;
+  font-size: 16px;
+  line-height: 1.45;
+}
+/* 手续费步进按钮（cohtml 下 range 拖不动，改用按钮） */
+.feeButtonRow_yss {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.feeButton_y9N {
+  flex: none;
+  width: 70px;
+  min-height: 55px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: transparent;
+  color: #e9e6dd;
+  font-size: 28px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.feeButton_y9N:hover {
+  border-color: #b9b3a5;
+}
+
+.feeButtonWide_Yxt {
+  flex: 1 1 auto;
+  min-height: 55px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: transparent;
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.feeButtonWide_Yxt:hover {
+  border-color: #b9b3a5;
+}
+
+.feePresetRow_o3Y {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feePreset_K4t {
+  flex: 1 1 0;
+  min-width: 85px;
+  min-height: 48px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: transparent;
+  color: #a09b91;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.feePreset_K4t:hover {
+  border-color: #b9b3a5;
+  color: #e9e6dd;
+}
+
+/* 当前值对应的预设高亮 */
+.feePresetActive_QIh {
+  border-color: #b9b3a5;
+  background: rgba(233, 230, 221, 0.09);
+  color: #e9e6dd;
+}
+
+/* 只读标记：玩家手续费已固定为 0 */
+.feeFixed_lDT {
+  margin-left: 8px;
+  color: #928d83;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 500;
+}
+
+/* ---------- 手续费手动输入（v0.5.5 追加：文本框 + 确定） ----------
+ * 玩家要求：手续费改成手动输入、删除预设档位。
+ * 这里只**新增**类，上面 `.feeSection` / `.feeControl` / `.feeControlHead` /
+ * `.feeValue` / `.feeHint` 等既有规则一个字都没动（布局几何零改动）；
+ * 旧版按钮类 `.feeButton*` / `.feePreset*` 也原样保留（只是不再被引用）。
+ * 尺寸沿用既有控件口径：min-height 48px = `.feePreset`，font-size 20px = `.feeButtonWide`。
+ * 配色沿用当前色板：#e5726f（错误）/ #3f9e6a（成功）/ #3a3d3f（边框）。
+ */
+.feeInputRow_a0e {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.feeInput_bF_ {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: #0f1112;
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.feeInputError_F5V {
+  border-color: #e5726f;
+}
+
+.feeUnit_bLo {
+  flex: none;
+  color: #a09b91;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.feeConfirm_W2L {
+  flex: none;
+  min-width: 96px;
+  min-height: 48px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: transparent;
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.feeConfirm_W2L:hover {
+  border-color: #b9b3a5;
+}
+
+.feeError_tHf {
+  color: #e5726f;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.feeSaved_1kq {
+  color: #3f9e6a;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+/* 杠杆步进中间的数值显示（替代滑条） */
+.stepperValue_tHV {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 43px;
+  border-top: 1px solid #3a3d3f;
+  border-bottom: 1px solid #3a3d3f;
+  background: #0f1112;
+  color: #e9e6dd;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ---------- 交易所等级面板 ---------- */
+
+.exchangePanel_m0h {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #26292b;
+  background: #15181a;
+}
+
+/*
+ * 交易所页签顶部「等级 + 5 个指标 + 升级按钮」：恢复 0.5.4 之前的**单行**排布。
+ * 已知代价（玩家接受）：指标是 flex:none + min-width:115px，金额放不下时整块横向溢出被裁。
+ */
+.exchangeHeadline_ggn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.exchangeTitleBlock_UoW {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 3px;
+}
+
+.exchangeTitleBlock_UoW .sectionTitle_MQV {
+  margin-bottom: 0;
+}
+
+.exchangeLabel_HMi {
+  color: #e9e6dd;
+  font-size: 24px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* T-20261105-007：5 个 quoteStat（min-width:115px）+ 30px 间距并排需要 695px，
+   窄档（交易所页签 314px）下原来整行溢出 ⇒ offsetViewport 起整条链 clip/spill 12 条。
+   允许换行即可：同 .quoteStats 已有的 wrap 口径（那里注释写明"窄视口下自己换行，
+   而不是把容器撑宽"），这里只是把同一条规则补到交易所头部这一处漏网调用。 */
+.exchangeMetrics_HqB {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: 28px;
+  min-width: 0;
+}
+
+.upgradeButton_zlN {
+  flex: none;
+  min-width: 183px;
+  min-height: 54px;
+  padding: 0 24px;
+  border: 1px solid #e9e6dd;
+  border-radius: 4px;
+  background: #e9e6dd;
+  color: #141311;
+  font-size: 24px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* 禁用态不使用 :disabled 伪类，由 React 切换类名 */
+.upgradeButtonDisabled_ktU {
+  border-color: #3a3d3f;
+  background: #232628;
+  color: #928d83;
+  cursor: not-allowed;
+}
+
+.exchangeGains_MK6 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.exchangeGainsHead_DWI {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  color: #a09b91;
+  font-size: 18px;
+}
+
+.gainsValue_uJt {
+  color: #e9e6dd;
+  font-size: 20px;
+}
+
+.gainsTrack_joJ {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #232628;
+}
+
+.gainsFill_Asx {
+  display: block;
+  height: 100%;
+  background: #4a4d4f;
+}
+
+.exchangeUnlocks_u_U {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  font-size: 18px;
+}
+
+.unlockItem_qXE {
+  color: #a09b91;
+}
+
+.unlockItem_qXE strong {
+  margin-left: 4px;
+  color: #e9e6dd;
+}
+
+.maxLevelNote_HNL {
+  color: #3f9e6a;
+  font-weight: 600;
+}
+
+.upgradeHint_Z_M {
+  color: #a09b91;
+  font-weight: 500;
+}
+
+/* ---------- 表格（持仓 / 成交） ---------- */
+
+.table_Wcn {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+}
+
+.tableRow_iXK {
+  display: flex;
+  align-items: center;
+  /* gap:0：固定列总宽必须 ≤ 右栏内容宽，列间距会挤掉「平仓」按钮 */
+  gap: 0;
+  min-height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid #26292b;
+  color: #e9e6dd;
+  font-size: 16px;
+}
+
+.tableRow_iXK:hover {
+  background: rgba(233, 230, 221, 0.04);
+}
+
+.tableRow_iXK > span,
+.tableRow_iXK > strong {
+  flex: none;
+}
+
+.tableRow_iXK > span:first-child,
+.tableRow_iXK > strong:first-child {
+  flex: 1 1 auto;
+  min-width: 70px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * 持仓表 6 列，固定列合计 44+56+124+138+68 = 430px，
+ * 列间距 0；右列内容宽约 600px → 合约列可占约 170px，整体 ~600px，
+ * 因此「平仓」按钮永远落在可见范围内。
+ */
+.tableRow_iXK > span:nth-child(2) {
+  flex: none;
+  width: 48px;
+}
+
+.tableRow_iXK > span:nth-child(3) {
+  flex: none;
+  width: 88px;
+}
+
+.tableRow_iXK > span:nth-child(4) {
+  flex: none;
+  width: 176px;
+}
+
+.tableRow_iXK > span:nth-child(5) {
+  flex: none;
+  width: 168px;
+}
+
+/* 操作列：平仓按钮固定在行尾，flex:none 保证不被压缩 */
+.tableRow_iXK > button:last-child,
+.closeCell_geg {
+  flex: none;
+  width: 80px;
+}
+
+/* 数字单元格右对齐；不使用省略号截断 */
+.qtyCell_Nim,
+.priceCell_KBj,
+.pnlCell_qFm,
+.numCell_Hla,
+.dayCell_BUy {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.qtyCell_Nim {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.priceCell_KBj {
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.pnlCell_qFm {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.numCell_Hla,
+.dayCell_BUy {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.priceEntry_MAk,
+.priceMark_YSV {
+  font-style: normal;
+}
+
+.priceEntry_MAk {
+  color: #a09b91;
+}
+
+.priceMark_YSV {
+  font-weight: 600;
+}
+
+.priceArrow_wQD {
+  color: #928d83;
+  font-style: normal;
+}
+
+/* 成交表 7 列：合约 96 + 方向 44 + 数量 56 + 价格 106 + 费用 90 + 盈亏 130 + 日 46 = 568px */
+.fillGrid_zY9 {
+  padding: 0 8px;
+}
+
+.fillGrid_zY9 > span:nth-child(1),
+.fillGrid_zY9 > strong:nth-child(1) {
+  flex: none;
+  width: 120px;
+}
+
+.fillGrid_zY9 > span:nth-child(2) {
+  width: 55px;
+}
+
+.fillGrid_zY9 > span:nth-child(3) {
+  width: 70px;
+}
+
+.fillGrid_zY9 > span:nth-child(4) {
+  width: 133px;
+}
+
+.fillGrid_zY9 > span:nth-child(5) {
+  width: 113px;
+}
+
+.fillGrid_zY9 > span:nth-child(6) {
+  width: 163px;
+}
+
+.fillGrid_zY9 > span:nth-child(7) {
+  width: 58px;
+}
+
+.tableHead_sle {
+  min-height: 44px;
+  color: #928d83;
+  font-size: 14px;
+  text-transform: none;
+  font-weight: 500;
+}
+
+.tableRow_iXK small {
+  display: block;
+  color: #a09b91;
+  font-size: 12px;
+}
+
+.tableHead_sle small {
+  display: none;
+}
+
+/* 表头也按同一套列宽排布，最后一格留给操作列 */
+.tableHead_sle {
+  align-items: center;
+}
+
+/* 城市因子页两列网格：恢复 0.5.4 之前的写法（不加 box-sizing）。
+   已知代价（玩家接受）：width:100% + 左右 padding 会让内容区比视口宽 40px，右侧被裁剪。 */
+.factorGrid_pEy {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  flex: none;
+  width: 100%;
+  padding: 16px 20px;
+  /* T-20261105-007：width:100% + padding 40px 但缺 box-sizing ⇒ 内容宽恒比容器多
+     40px，被 .offsetViewport 裁（实测 6 条）。同文件 4242 行紧凑档已按同口径修过，
+     标准档是漏网，不是设计。 */
+  box-sizing: border-box;
+}
+
+.factorRow_e69 {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 50%;
+  margin-bottom: 12px;
+  padding-right: 28px;
+  gap: 8px;
+  min-height: 71px;
+}
+
+.factorRow_e69:nth-child(2n) {
+  padding-right: 0;
+}
+
+.factorHeader_d2J {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  color: #a09b91;
+  font-size: 18px;
+}
+
+.factorTrack_WPz {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #232628;
+}
+
+.factorUp_LTj,
+.factorDown_zxd {
+  display: block;
+  height: 100%;
+}
+
+.factorUp_LTj {
+  background: #e05a5f;
+}
+
+.factorDown_zxd {
+  background: #3f9e6a;
+}
+
+/* ---------- 蜡烛图下方的市民持仓分布 ---------- */
+
+/* 市民持仓分布：固定 340px（放大前是 381px），不参与收缩 —— 玩家反馈它被压小了 */
+.distSection_lOW {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 340px;
+  min-height: 340px;
+  overflow: hidden;
+  padding: 4px 24px 0;
+  border-bottom: 1px solid #26292b;
+  background: #0f1112;
+}
+
+/* 区块标题行（市民持仓分布 / 爆仓数据共用） */
+.blockHead_HPp {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.blockTitle_gcU {
+  color: #e9e6dd;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.blockSub_gwr {
+  color: #928d83;
+  font-size: 12px;
+}
+
+/* 分布列表：自身滚动，绝不撑破中栏 */
+.distScroll_ZXr {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 两列排布（外层留 8px 列间距，靠右内边距实现，不用 calc） */
+.distGrid_PRF {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  width: 100%;
+}
+
+.distRow_Dbe {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 50%;
+  gap: 3px;
+  padding: 4px 24px 8px 0;
+  min-width: 0;
+}
+
+.distRow_Dbe:nth-child(2n) {
+  padding-right: 0;
+}
+
+.distTop_rvU {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.distName_QqQ {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 500;
+  white-space: normal;
+}
+
+.distName_QqQ small {
+  color: #928d83;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.distValue_dQk {
+  flex: none;
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.distTrack_jB7 {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #232628;
+}
+
+.distFill_Orc {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #8a857c;
+}
+
+.distSub_pMp {
+  color: #928d83;
+  font-size: 16px;
+}
+
+.distEmpty_wkT {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-height: 0;
+  color: #928d83;
+  font-size: 18px;
+}
+
+/* ---------- 左栏关键数据下方的爆仓数据 ---------- */
+
+.liqSection_HWL {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  /* 给爆仓数据留出足够高度：7 格 2 列 = 4 行 */
+  min-height: 263px;
+  padding: 12px 0 0;
+  border-bottom: 1px solid #26292b;
+  background: #15181a;
+}
+
+.liqSection_HWL .blockHead_HPp {
+  padding: 0 16px 8px;
+}
+
+.liqNote_dW_ {
+  flex: none;
+  padding: 8px 16px 12px;
+  color: #928d83;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+/* 爆仓风险三档着色 */
+.riskHigh_Zal {
+  color: #e5726f !important;
+}
+
+.riskWarn_eUE {
+  color: #c9964e;
+}
+
+.riskLow_vah {
+  color: #3f9e6a !important;
+}
+
+/* ---------- 7. 固定底部下单区 ---------- */
+
+/*
+ * 下单区：横跨全宽的**单行**紧凑排布，flex:none 永远可见（0.5.4 之前的原版，玩家要求恢复）。
+ * 单行从左到右 = [买卖方向 + 杠杆] [数量拖动条（占据中段）] [费用预览] [大按钮 + 即时反馈] [玩法提示]。
+ * 宽度不足时由 .panel 的 overflow:hidden 裁剪（原版行为，已与玩家确认接受）。
+ */
+.orderBar_eSa {
+  display: flex;
+  flex-direction: row;
+  /* 允许换行：单行 = [下单主行 flex:1][玩法提示 652px]，1920 档主行只拿到 1148px，
+     而主行内容需要 1533px ⇒ 大按钮被推到容器外。换行后玩法提示掉到第二行，
+     主行独占 1830px，一列都不裁；主行**自身**不换行，否则会堆成三行把正文吃掉。 */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  flex: none;
+  gap: 8px 24px;
+  padding: 12px 24px;
+  border-top: 1px solid #26292b;
+  background: #15181a;
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* 数量拖动条所在的中段：吸收全部剩余宽度，并留出可拖动的下限宽度。
+    宽度护栏：max-width:100% + box-sizing:border-box，绝不允许把面板（进而把 body）撑宽。
+    这一列纵向排三行：数量拖动条 → 杠杆拖动条 → 数量快捷按钮，故补一个行间距。
+    min-width 是**可拖动的下限**（不是文字尺寸），恢复 0.5.4 之前的 520px。 */
+.orderQty__fk {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 520px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.orderControls_qTh {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 24px;
+  min-width: 0;
+}
+
+.sideSwitch_OYS {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: #0f1112;
+}
+
+.sideSwitch_OYS button {
+  min-width: 112px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #a09b91;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sideSwitch_OYS button.buyActive_Tki {
+  background: #b84246;
+  color: #ffffff;
+}
+
+.sideSwitch_OYS button.sellActive_itF {
+  background: #2f7f57;
+  color: #ffffff;
+}
+
+.orderField_gSE {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 4px;
+  width: 124px;
+  color: #a09b91;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.stepper_H3c {
+  display: flex;
+  align-items: stretch;
+}
+
+.stepper_H3c button,
+.stepper_H3c input {
+  height: 40px;
+  border: 1px solid #3a3d3f;
+  background: #0f1112;
+  color: #e9e6dd;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.stepper_H3c button {
+  flex: none;
+  width: 40px;
+  background: #15181a;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.stepper_H3c input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.stepper_H3c button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.stepper_H3c button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+
+/* 费用预览：横跨区里多列并排 */
+/* ---------- 自绘数量拖动条（原生 range 在 cohtml 下拖不动） ---------- */
+
+/* 数量拖动条：宽度由所在的中段容器决定（不再写死 460px） */
+.dragWrap_sPM {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.dragHead__cQ {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #a09b91;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.dragValue_Wn1 {
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.dragRow_LyE {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dragStep_RD9 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 48px;
+  height: 32px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: transparent;
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.dragStep_RD9:hover {
+  border-color: #b9b3a5;
+}
+
+/* 轨道：点击或拖动都会按 clientX 相对本矩形的比例设值。
+   0.5.5 补丁：轨道在深底上几乎看不见（原背景 #14181c / 描边 #303740），
+   这里只把**颜色**提到 #3f4a57 + 1px 描边 #4a5663；宽度 1px、高度 38px、
+   border-radius 4px 全部照旧 ⇒ 布局几何零改动。 */
+.dragTrack_FQj {
+  position: relative;
+  flex: 1 1 auto;
+  height: 38px;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid #343739;
+  border-radius: 4px;
+  background: #232628;
+  cursor: pointer;
+}
+
+.dragTrackActive_rQc {
+  border-color: #b9b3a5;
+}
+
+/* 已填充部分：骨白 10% 蒙层 + 1px 内描边（不再用整块亮色，靠细线标出已填充范围）。 */
+.dragFill_HY8 {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 4px 0 0 4px;
+  background: rgba(233, 230, 221, 0.10);
+  box-shadow: inset 0 0 0 1px rgba(233, 230, 221, 0.24);
+}
+
+/* 滑块：骨白 + 1px 深色描边（原为亮蓝，现收敛成唯一的亮部）。
+   边框宽度 2px → 1px 只是内描边变化；box-sizing 是 border-box，
+   外框仍是 18×43、top -3px / margin-left -9px 不变 ⇒ 几何零改动。 */
+.dragThumb_dcL {
+  position: absolute;
+  top: -3px;
+  width: 18px;
+  height: 43px;
+  margin-left: -9px;
+  box-sizing: border-box;
+  border: 1px solid #0f1112;
+  border-radius: 4px;
+  background: #e9e6dd;
+}
+
+.leverageNote_FhZ {
+  padding-left: 2px;
+  color: #928d83;
+  font-size: 12px;
+}
+
+/* 快捷比例按钮 */
+.ratioRow_iOX {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+/* 「数量快捷」前缀：杠杆条插入数量条与快捷按钮之间后，
+   用它明确 25% / 50% / 75% / 最大 是**数量**快捷而不是杠杆快捷。
+   0.5.5 补丁：它是滑块刻度里唯一的 #7d8794 文字，按玩家要求提到次文字色
+   #8b949e（只改 color，字号 / 字重 / 布局不动）。25% / 50% / 75% / 最大 与
+   1 千 / 1 万 / 10 万 / 100 万 这些 <button> 早就是 #8b949e，无需改。 */
+.ratioLabel_DO8 {
+  display: flex;
+  align-items: center;
+  flex: none;
+  color: #928d83;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ratioButton_S2H {
+  flex: 1 1 0;
+  min-height: 32px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: transparent;
+  color: #a09b91;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ratioButton_S2H:hover {
+  border-color: #b9b3a5;
+  color: #e9e6dd;
+}
+
+/* 预览单元：带小字说明时纵向堆叠 */
+.previewRowStack_CZ7 {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  gap: 1px;
+}
+
+.previewHint_Gbw {
+  color: #928d83;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+/*
+ * 主行：方向 / 杠杆 / 数量拖动条 / 费用预览 / 大按钮 / 玩法提示 —— 原版单行，basis auto。
+ * 宽度不足时由 orderBar 的裁剪承接（原版行为）。
+ */
+/* 下单主行：**本身不换行**。
+   它的三个子列（方向/杠杆、数量拖动条、费用预览+大按钮）一旦换行就会堆成 3 行、707px 高，
+   把正文压到 42px（实测）。真正该换行的是它的外层 `.orderBar` —— 让常驻的玩法提示
+   （impactNote，652px）掉到第二行，主行就能独占 1830px，单行内容 1533px 自然放得下。 */
+.orderMain_dAM {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  gap: 28px;
+}
+
+/* 玩法提示小字：原版 flex:none —— 在单行末尾占一列，不参与伸长。 */
+.impactNote_X2W {
+  flex: none;
+  color: #928d83;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/*
+ * 总股本硬约束（0.5.5 修复）：下单区常驻的「可买 X 股（总股本 Z · 限售 R · 市民 C · 我 P）」。
+ * 放在按钮列内部（该列本就是窄竖排、宽度固定 425px），因此只增加一行 13px 小字，
+ * 不改变下单栏的横向几何；超出可买量时叠 .supplyExceeded 变红。
+ */
+.supplyNote_Wi7 {
+  width: 100%;
+  box-sizing: border-box;
+  color: #928d83;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.supplyExceeded_Mrx {
+  color: #e5726f;
+  font-weight: 500;
+}
+.orderConfirm_gQ6 {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 24px;
+}
+
+/*
+ * 费用预览：字体放大后基准 800px，但**可收缩**（flex-shrink 生效 + min-width 下限），
+ * 这样 1920×1080 下让出的宽度由它承担，下单栏整体不再被裁切。
+ * 2560 下基准 800px 不变 ⇒ 观感与缩放前一致（多出来的宽度仍归数量拖动条）。
+ */
+.orderPreview_Od_ {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 800px;
+  width: 800px;
+  min-width: 240px;
+  max-width: 100%;
+  box-sizing: border-box;
+  gap: 3px;
+}
+
+/* 预览行允许换行：窄视口下预览列被压缩时，数值折到标签下一行，而不是溢出被裁 */
+.previewRow_k6s {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  gap: 4px 16px;
+  color: #a09b91;
+  font-size: 14px;
+}
+
+.previewRow_k6s strong {
+  color: #e9e6dd;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* 账本引线：把相距较远的标签与精确金额连起来，宽屏下不再像两段无关文本。
+   纯装饰线，aria-hidden；窄屏时被压缩到 24px，数值仍可换行。 */
+.previewLeader_sjl {
+  flex: 1 1 auto;
+  min-width: 24px;
+  height: 1px;
+  border-bottom: 1px dotted rgba(233, 230, 221, 0.16);
+}
+
+.orderRisk_RNP {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border-left: 2px solid #4a4d4f;
+  background: #1a1d1f;
+  color: #b0aba1;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.orderRiskHigh_RSr {
+  border-left-color: #e5726f;
+  background: #241a1b;
+  color: #e0a09e;
+}
+
+/* 大按钮列：原版固定 425px、不参与收缩（0.5.4 之前的排布）。 */
+.orderAction_h6d {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 8px;
+  width: 425px;
+}
+
+.submitButton_fxQ {
+  width: 100%;
+  min-height: 56px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 24px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* 下单即时反馈：常驻在大按钮正下方，任何情况下都可见 */
+.orderFeedback_yOa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: #0f1112;
+  color: #a09b91;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.orderFeedbackDot__Fh {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4a4d4f;
+}
+
+.orderFeedbackText_mln {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+}
+
+/* 标签栏数量角标：让「持仓 / 成交」的数量更显眼 */
+.tabBadge_pdj {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  margin: 2px auto 0;
+  padding: 0;
+  border-radius: 3px;
+  background: #232628;
+  color: #a09b91;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.submitBuy_eal {
+  background: #b84246;
+  color: #ffffff;
+}
+
+.submitSell_Le_ {
+  background: #2f7f57;
+  color: #ffffff;
+}
+
+/* 禁用态不使用 :disabled 伪类，由 React 切换类名 */
+.submitButtonDisabled_o3G {
+  background: #232628;
+  color: #928d83;
+  cursor: not-allowed;
+}
+
+
+/* ---------- 空状态 ---------- */
+
+.emptyState_e9f {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 175px;
+  padding: 32px;
+  color: #928d83;
+  font-size: 18px;
+}
+
+/**
+ * 紧凑空状态：**只给新增的卡片用**（政策评估 / 持仓集中度 / 公司行动提议）。
+ *
+ * 为什么需要它：`.emptyState` 的 min-height 是 175px，给整页大空白用的；
+ * 放进一张只有一两行的卡片里会变成"一张卡片里 175px 全是空气"，
+ * 几何审计也会把这种高度判成「文字被拆成竖排」（height/lineHeight 行数多、每行字太少）。
+ * 既有元素一个都没改用这个类，所以不会移动任何已有像素。
+ */
+.emptyStateCompact_z5O {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 44px;
+  padding: 4px 12px;
+  color: #928d83;
+  font-size: 16px;
+}
+
+.smallStat_GXd {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.smallStat_GXd span {
+  color: #928d83;
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.smallStat_GXd strong {
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* 资金页签里的统计网格：3 列均分（Flexbox） */
+.accountGrid_JKN {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.accountGrid_JKN .smallStat_GXd {
+  flex: 1 1 0;
+  box-sizing: border-box;
+  width: 30%;
+  /* 恢复 0.5.4 之前的 115px（长金额 $5,000,000,000.00 会溢出到隔壁格子——玩家接受的代价）。 */
+  min-width: 115px;
+}
+
+/* ---------- 9. 点击标的名 → 持仓聚焦 ---------- */
+
+/*
+ * 可点击的标的名（左栏标的列表的名称单元格、市民持仓分布里的标的名）。
+ * 这两个类只额外加「手型光标 + 高亮色」，原类名（.assetNameCell / .distName）
+ * 的布局规则全部照旧，因此不会挤动既有排版。
+ * 放在文件末尾是为了在同等特异性下覆盖 .distName / .assetNameCell 的默认颜色。
+ */
+.clickableName_ysS {
+  cursor: pointer;
+}
+
+.clickableName_ysS:hover {
+  color: #e9e6dd;
+}
+
+.clickableName_ysS:hover strong {
+  color: #e9e6dd;
+}
+
+.clickableName_ysS:hover small {
+  color: #e9e6dd;
+}
+
+.clickableNameActive_aDu {
+  color: #e9e6dd;
+}
+
+.clickableNameActive_aDu strong {
+  color: #e9e6dd;
+}
+
+.clickableNameActive_aDu small {
+  color: #e9e6dd;
+}
+
+/* 持仓聚焦卡片：贴在持仓页顶部，头部常驻「显示全部」入口 */
+.focusSection_Pzp {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  border-bottom: 1px solid #26292b;
+  background: #15181a;
+}
+
+.focusHead_QSR {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #26292b;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.focusTitle_zjG {
+  color: #a09b91;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.focusTitle_zjG strong {
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.focusClear_I6w {
+  flex: none;
+  min-width: 145px;
+  min-height: 43px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: transparent;
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.focusClear_I6w:hover {
+  border-color: #b9b3a5;
+  color: #a09b91;
+}
+
+/* 汇总容器：内部复用左栏的关键数据网格（.metricsGrid / .metricCell，4 格一行） */
+.focusBody_H1m {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.focusNote_iKL {
+  padding: 8px 16px 12px;
+  color: #928d83;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+/* 该标的没有持仓时的明确空状态（不依赖 :empty 之类的伪类） */
+.focusEmpty_Ybg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 150px;
+  padding: 28px;
+  color: #a09b91;
+  font-size: 20px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* ---------- 10. 突发事件（「事件」页签，契约 §十 v1.4） ---------- */
+
+/*
+ * 结构：模式按钮行（复用 .kindSwitch / .kindActive）→ 生效中列表 →
+ * 「玩家控制」模式下的手动触发（可选事件目录 + 目标标的 + 触发按钮）。
+ * 两个长列表复用与标的栏同一个 OffsetScroll（拖动/止位/自适应同一套实现），
+ * 行高与 TS 常量 EVENT_OPTION_ROW_HEIGHT / EVENT_TARGET_ROW_HEIGHT 必须一致
+ * （字体缩放时两处一起改）。
+ */
+
+.eventSection_wqR {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #26292b;
+}
+
+.eventSection_wqR .sectionTitle_MQV {
+  margin-bottom: 0;
+}
+
+.eventModeRow_GYi {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+}
+
+.eventModeLabel_sKV {
+  flex: none;
+  color: #a09b91;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.eventModeValue_pPL {
+  flex: none;
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.eventModeHint_aiV {
+  flex: none;
+  color: #928d83;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.eventList_Ozj {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  gap: 8px;
+}
+
+.eventRow_yN8 {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: #0f1112;
+}
+
+.eventRowTop_Pw_ {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.eventName__9V {
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.eventDir_WnN {
+  flex: none;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.eventMeta_h4l {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.eventTag_tsE {
+  padding: 1px 8px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: #15181a;
+  color: #a09b91;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.eventManual_B_4 {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #26292b;
+}
+
+/* 可选列表（事件目录 / 目标标的）：行高 34px 与 TS 常量保持一致 */
+.pickList_SCK {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  gap: 4px;
+}
+
+.pickRow_XFo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  flex: none;
+  width: 100%;
+  min-height: 43px;
+  gap: 12px;
+  padding: 4px 12px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: #0f1112;
+  color: #e9e6dd;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pickRow_XFo:hover {
+  border-color: #b9b3a5;
+}
+
+.pickRowActive_xSM {
+  border-color: #b9b3a5;
+  background: rgba(233, 230, 221, 0.06);
+}
+
+.pickName_OG5 {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.pickValue_brC {
+  flex: none;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.pickMeta_uEU {
+  color: #928d83;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.eventTargetLine_uls {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+}
+
+.eventTargetValue_udI {
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.eventActionRow_xE5 {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+}
+
+.eventTrigger_GJy {
+  flex: none;
+  min-width: 175px;
+  min-height: 50px;
+  border: 1px solid #e9e6dd;
+  border-radius: 4px;
+  background: #e9e6dd;
+  color: #141311;
+  font-size: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* 禁用态不使用 :disabled 伪类（cohtml 不支持），由 React 切换类名 */
+.eventTriggerDisabled_KMh {
+  border-color: #3a3d3f;
+  background: #232628;
+  color: #928d83;
+  cursor: not-allowed;
+}
+
+.eventHintText_CVC {
+  color: #928d83;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.eventNote__j7 {
+  color: #928d83;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+/* =====================================================================
+   交割日（结算）区块 —— 2026-10 新增
+   字号沿用本次统一样式放大的比例（正文 18px / 小字 16px / 强调 22px），
+   行高与常量 SETTLEMENT_RECORD_ROW_HEIGHT = 43px / gap = 8px 一一对应。
+   ===================================================================== */
+.settlementSection_kg9 {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #26292b;
+}
+
+.settlementCountdown_rQL {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: #0f1112;
+}
+
+.settlementCountdownWarn_mSp {
+  border-color: #3b3226;
+  background: #15181a;
+}
+
+.settlementDays_deA {
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.settlementCountdownWarn_mSp .settlementDays_deA {
+  color: #c9964e;
+}
+
+.settlementFlag_IEX {
+  color: #c9964e;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.settlementEstimate_QYW {
+  color: #a09b91;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.settlementWarning_OmF {
+  color: #c9964e;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.settlementPending_CgK {
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.settlementClosed_r6o {
+  color: #a09b91;
+  font-size: 18px;
+}
+
+.settlementList_vZO {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settlementRow_cFy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  flex: none;
+  width: 100%;
+  min-height: 43px;
+  gap: 12px;
+  padding: 4px 12px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: #0f1112;
+  color: #e9e6dd;
+  font-size: 18px;
+}
+
+.settlementDay_lIY {
+  min-width: 105px;
+  font-weight: 500;
+}
+
+.settlementMeta_uax {
+  color: #a09b91;
+  font-size: 16px;
+}
+
+.settlementNotional_Up_ {
+  color: #e9e6dd;
+}
+
+.settlementImpact_rX8 {
+  font-weight: 500;
+}
+
+/* =====================================================================
+   面板显示模式：小窗口（整体等比缩放）
+   ---------------------------------------------------------------------
+   玩家要求"边看城市边看面板"，选用的是整体等比缩放（方案 B）：
+     · 外层容器**真的**只有 k× 屏幕大小（k = 0.625 ⇒ 62.5vw × 62.5vh）；
+     · 面板内容仍按基础尺寸（100vw × 100vh）布局，再由 transform: scale(0.625)
+       整体缩小 ⇒ 视觉变小，但内部比例/字号/坐标一一对应（不改任何 font-size）；
+     · 容器自身 pointer-events: none，只有面板本体内 auto
+       ⇒ 容器外的点击**穿透给游戏**（不会"看起来小、实际还挡着屏幕"）。
+   全屏模式完全不受影响：.overlaySmall 只在小窗口时叠加。
+   ===================================================================== */
+.overlaySmall_dFI {
+  right: auto;
+  bottom: auto;
+  width: 62.5vw;
+  height: 62.5vh;
+  min-height: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.overlaySmall_dFI .panelAnchor_B4M {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  transform: scale(0.625);
+  transform-origin: top left;
+  pointer-events: auto;
+}
+
+/* 面板本身在缩放容器内改为绝对定位：
+   不要依赖"transform 祖先成为 fixed 子元素包含块"这一条（各引擎实现不一），
+   用绝对定位把 100vw×100vh 的布局盒钉在缩放容器里，再统一被 scale 缩小。 */
+.overlaySmall_dFI .panel_wPt {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* =====================================================================
+   界面缩放（4K / 高 DPI 屏幕字号太小）：整块面板**等比放大**
+   =====================================================================
+   复用上面「小窗口」已经在游戏内验证过的 transform 机制，因此不需要把
+   300+ 处固定 px 字号改成 rem / calc（cohtml 也没有 view scale API）。
+   锚点尺寸与 scale 由 TSX 内联给出（100/k vw × 100/k vh + scale(k)），
+   这样缩放后的内容正好铺满屏幕；这里只负责把面板从 100vw/100vh 改成
+   铺满锚点 —— vw/vh 不受 transform 影响，不接管的话会被二次放大后溢出。 */
+.panelAnchorScaled_ZTn {
+  position: relative;
+  transform-origin: top left;
+}
+
+.panelAnchorScaled_ZTn .panel_wPt {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 顶栏的「小窗 / 全屏」按钮：与暂停/关闭同排，风格一致 */
+.smallWindowButton_Gwp {
+  min-width: 78px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: transparent;
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.smallWindowButton_Gwp:hover {
+  border-color: #b9b3a5;
+  color: #a09b91;
+}
+
+/* 市民持仓分布的标题行：内边距压到最小（给列表腾高度；字仍是 21px 标题 + 16px 副标题） */
+.distSection_lOW .blockHead_HPp {
+  padding: 0 0 4px;
+}
+
+/* =====================================================================
+   市银行页签（契约 §十八）—— 2026-10 新增
+   字号沿用本轮统一放大后的比例（正文 18px / 小字 16px / 标题 21px）。
+   结构与「资金」「事件」页签同构：区块标题 + 两行数据 + 金额拖动条 + 快捷额 + 四个操作按钮。
+   ===================================================================== */
+.bankSection_XgX {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid #26292b;
+}
+
+.bankAmountRow_yg9 {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.bankQuickRow_Zv6 {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 银行四个操作按钮复用 .accountActions button（游戏内已验证可见），不再单独定义。 */
+.bankStatus_FyS {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.bankStatusOk_Lga {
+  border-color: #2c4437;
+  background: #0f1112;
+  color: #3f9e6a;
+}
+
+.bankStatusBad_qBk {
+  border-color: #3b2a2b;
+  background: #0f1112;
+  color: #e5726f;
+}
+
+
+/* =====================================================================
+   银行独立窗口 + 违约拍卖（契约第十九）
+   ===================================================================== */
+.bankWindowBody_eI2 {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* 「市银行」入口已从右上角窄槽（GameTopRight 的第二个按钮）移到交易面板顶栏，
+   复用 .pauseButton 外观，故这里原先的 .bankEntryButton 规则一并删除（无引用）。 */
+
+.auctionSection_TL9 {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid #26292b;
+}
+
+/* 独立醒目的「⚖ 拍卖」按钮：比普通操作按钮更大、更亮 */
+.auctionButton_s1L {
+  flex: none;
+  width: 100%;
+  min-height: 56px;
+  border: 1px solid #b9b3a5;
+  border-radius: 4px;
+  background: #15181a;
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.auctionButton_s1L:hover {
+  border-color: #b9b3a5;
+  background: rgba(233, 230, 221, 0.06);
+}
+
+/* 置灰态（无可处置 / 自动处置中）：用类名而不是 :disabled（cohtml 不支持该伪类） */
+.auctionButtonBlocked_gE0 {
+  border-color: #3a3d3f;
+  background: #0f1112;
+  color: #928d83;
+  cursor: default;
+}
+
+.auctionConfirm_E4X {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #3b2a2b;
+  border-radius: 4px;
+  background: #15181a;
+  color: #e5726f;
+  font-size: 14px;
+}
+
+.auctionList_U4v {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auctionRow_ABk {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  box-sizing: border-box;
+  flex: none;
+  width: 100%;
+  min-height: 44px;
+  gap: 12px;
+  padding: 4px 12px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: #0f1112;
+  color: #e9e6dd;
+  font-size: 16px;
+}
+
+.auctionRow_ABk:hover {
+  background: rgba(233, 230, 221, 0.04);
+}
+
+.auctionName_JZ2 {
+  min-width: 120px;
+  font-weight: 500;
+}
+
+.auctionMeta_Vmo {
+  color: #a09b91;
+  font-size: 14px;
+}
+
+/* 银行：金额旁的「最多可借」提示 + 借款按钮置灰 + 状态行的未操作态 */
+.bankLimitHint_t_s {
+  margin-top: 4px;
+  color: #a09b91;
+  font-size: 14px;
+}
+
+.bankActionBlocked_n37 {
+  border-color: #3a3d3f !important;
+  background: #0f1112 !important;
+  color: #928d83 !important;
+  cursor: default !important;
+}
+
+.bankStatusIdle_PWK {
+  border-color: #26292b;
+  background: #0f1112;
+  color: #a09b91;
+}
+
+/* 银行窗口缩放控件（− / 100% / +）：全按钮式 */
+.zoomGroup_xV4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zoomValue_LQj {
+  min-width: 66px;
+  color: #e9e6dd;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* 银行窗口紧凑布局（短视口一屏放下）：账户+利率左右两列 / 金额与快捷额同一行 */
+.bankTwoCol_Q_e {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.bankTwoCol_Q_e .accountGrid_JKN {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.bankOpsRow_NRr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.bankOpsRow_NRr .bankAmountRow_yg9 {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.bankOpsRow_NRr .bankQuickRow_Zv6 {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.auctionCollapsedHint_QUc {
+  color: #a09b91;
+  font-size: 16px;
+}
+
+/* 龙虎榜（契约第二十）：每条一块卡片，下面买五/卖五两列；玩家席位高亮 */
+.leaderList_rAh {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.leaderCard_sK_ {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #26292b;
+  border-radius: 6px;
+  background: #0f1112;
+}
+
+.leaderHead_PZC {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #e9e6dd;
+  font-size: 18px;
+}
+
+.leaderDay_d9w {
+  color: #a09b91;
+  font-size: 16px;
+}
+
+.leaderSymbol_sYj {
+  font-weight: 600;
+}
+
+.leaderReason_GX7 {
+  padding: 1px 8px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  color: #a09b91;
+  font-size: 16px;
+}
+
+.leaderStat_Szp {
+  color: #a09b91;
+  font-size: 16px;
+}
+
+.leaderTurnover_uuy {
+  margin-left: auto;
+  color: #e9e6dd;
+  font-size: 16px;
+}
+
+.leaderSeats_zfy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.leaderSeatCol_UnG {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.leaderSeatTitle_VF8 {
+  color: #a09b91;
+  font-size: 16px;
+}
+
+.leaderSeatRow_T13 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #0f1112;
+  color: #e9e6dd;
+  font-size: 16px;
+}
+
+/* 玩家席位高亮 */
+.leaderSeatPlayer_H8t {
+  border: 1px solid #b9b3a5;
+  background: rgba(233, 230, 221, 0.06);
+  color: #e9e6dd;
+  font-weight: 600;
+}
+
+.leaderSeatName_Y3b {
+  min-width: 0;
+}
+
+.leaderSeatAmount_7pj {
+  white-space: nowrap;
+}
+
+/* 拍卖：贷款概况（6 项）与摘要行。容器规则见下方 .auctionSection .auctionLoans。 */
+
+/*
+ * 贷款概况压成一行小字：标签与数值同行（短视口下腾出约 80px）。
+ *
+ * 历史（保留证据，勿删）：
+ *   第 1 轮 —— 只有一条 `flex: 0 0 auto; flex-direction: row` 覆盖 ⇒ 格子宽度全靠
+ *              auto basis，游戏里退回 `.smallStat { flex-direction: column }`。
+ *   第 2 轮 —— 宽度/标签列/数值列**全部写死 px**（214 / 68 / 140）+ 两侧 nowrap，
+ *              装机后玩家第三次截图仍然竖排（已核对 .cache\Mods\local 里的
+ *              FinanceExchange.css 确实含这几条 nowrap 与 px 定宽，说明 cohtml
+ *              对 px 基宽的 flex 项量法不可信）。
+ *   第 3 轮（当前）—— 宽度只来自百分比（49%），见文件末尾「成对横排」段。
+ */
+/* 违约拍卖区的「标签 / 数值」格子：**已全部改走通用 .pairFlow / .pairItem**
+   （定义在文件末尾「成对横排」段），这里不再保留 .auctionLoans / .auctionSummary
+   的 px 定宽版本 —— 那两版依赖 `flex: 0 0 <px>`，玩家第三次截图证明装机后仍然竖排。 */
+
+/* 交易中心区块（交易所页签内紧凑区块，只读 ExchangeBuilding 快照） */
+.buildingBlock_zWe {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 16px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: #0f1112;
+}
+
+.buildingHead_Pr6 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.buildingTitle_DjM {
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.buildingWarn_UAs {
+  color: #e5726f;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.buildingMeta_TVY {
+  color: #a09b91;
+  font-size: 16px;
+}
+
+.buildingRescan_acV {
+  margin-left: auto;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid #3a3d3f;
+  border-radius: 4px;
+  background: #15181a;
+  color: #e9e6dd;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.buildingSource_aP3 {
+  color: #e9e6dd;
+  font-size: 18px;
+}
+
+.buildingStats_I6J {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  color: #a09b91;
+  font-size: 16px;
+}
+
+/* =====================================================================
+   银行窗口内容布局修复（玩家实测：金额行下面出现 ~900px 空白，
+   四个操作按钮 / 状态行 / ⚖ 拍卖按钮被推到看不见的地方）
+   根因方向：某个区块被 flex 拉伸吃掉了剩余高度。
+   硬约束：内容栈里的每个直接子块一律「内容高、不拉伸」，空白只留在最底部。
+   ===================================================================== */
+.centerStack_Jbp > * {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 同理：银行区块内部的所有直接子块也不许拉伸 */
+.bankSection_XgX > * {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+}
+
+/* 金额行与快捷额行是同一排的两个列，允许它们只按自身宽高排布 */
+.bankOpsRow_NRr > * {
+  flex: 0 0 auto;
+  height: auto;
+}
+
+/* 银行窗口：市民贷款利率 / 期限两行（紧凑，首屏可见，不加滚动条） */
+.bankRateRows_rAb {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: 4px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.bankRateRow_uhD {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.bankRateLabel_S9s {
+  flex: 0 0 auto;
+  min-width: 132px;
+  color: #a09b91;
+  font-size: 16px;
+}
+
+.bankRateRow_uhD > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bankRateValue_S27 {
+  flex: 0 0 auto;
+  min-width: 78px;
+  color: #e9e6dd;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* 市民贷款详情（银行窗口底部一整行流；全部内容高，不拉伸、不引入滚动条） */
+.loanDetailSection_AV0 {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 市民贷款详情：一行流，每个「标签 / 数值」是一对（标签在左、数值在右），成对换行铺满整行。
+   三轮历史（勿删，这是判断「为什么还竖排」的唯一证据链）：
+     坑 #1（玩家第一次截图：一字一行）：原来左右两列嵌套 flex，cohtml 把嵌套列的 auto basis 量成 0。
+     坑 #2（玩家第二次截图：格子内逐 token 竖排）：格子宽度写死 250px，但格子内部 strong 仍是
+        `flex: 1 1 auto; min-width: 0` ⇒ 数值列的实际宽度只剩「最窄的不可断片段」：
+          · `$385,383.10`（无空格）min-content == 整串 ⇒ 单行显示，第一行"假正常"；
+          · `第 0 / 3 期`（有空格）⇒ 第 / 0 / / / 3 / 期 一行一个 ⇒ 竖排；
+          · `第 742652 天` ⇒ 第 / 742652 / 天。
+     坑 #3（玩家第三次截图：仍然竖排）：「分期进度」「下一期到期」与「本期应还」「逾期天数」
+        的 className **逐字相同**（已核对 JSX），却一个竖一个横 ⇒ 根因不是类名/嵌套，
+        而是「格子内文字在窄盒子里按空格断行」+ cohtml 对 px 基宽的 flex 项量法不可信
+        （装机 CSS 里 nowrap 与 302px 定宽都在，游戏里照样竖排）。
+   本轮（第 3 轮）修法：**宽度只来自百分比**，见文件末尾的 .pairFlow / .pairItem；
+   这些格子不再复用 .smallStat，因此本文件里没有任何 `flex-direction: column` 规则
+   能落到它们身上 ⇒ 「竖排」在结构上无法发生。 */
+
+/* 格子的容器 / 宽度 / 标签列 / 数值列 / 长句格子 / 单行保险 / 色条占位
+   —— 全部已收敛到文件末尾的通用 `.pairFlow` / `.pairItem` / `.pairItemWide`。
+   原来这里那套 302 / 120 / 152 / 550 / 400 的 px 定宽（以及 .loanDetailFlow 容器）
+   已全部删除（玩家第三次截图证明那套写法在 cohtml 里无效，且已无任何引用）。
+   注意：JSX 里这两个区块的格子**不再带 .smallStat**，所以基础规则
+   `.smallStat { flex-direction: column }` 对它们完全失效。 */
+
+.loanRateBar_kUe {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: #15181a;
+  overflow: hidden;
+}
+
+.loanRateFill_lPS {
+  height: 8px;
+  border-radius: 4px;
+  background: #8a857c;
+}
+
+/* 拍卖实时报价：覆盖度色条（<50% 红 / 50–85% 橙 / ≥85% 绿） */
+.loanCovBad_qV5 {
+  background: #e05a5f;
+}
+
+.loanCovMid_CKI {
+  background: #c9964e;
+}
+
+.loanCovGood_ZEf {
+  background: #3f9e6a;
+}
+
+/* 债券信息行防重叠：允许换行 + 行间距（每个信息项不自适应拉伸，禁止叠放） */
+.accountGrid_JKN {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  column-gap: 16px;
+}
+
+.accountGrid_JKN .smallStat_GXd {
+  flex: 0 0 auto;
+  min-height: 54px;
+  line-height: 1.35;
+}
+
+.accountGrid_JKN .smallStat_GXd span,
+.accountGrid_JKN .smallStat_GXd strong {
+  white-space: normal;
+  line-height: 1.35;
+}
+
+/* 银行概况 8 项：一条 flex-wrap 流（宽窗 1 行、窄窗 2 行），
+   不再拆成左右两栏各堆 2 行 ⇒ 给下面的市民贷款明细块腾出高度。 */
+.bankOverview_wKI {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  column-gap: 16px;
+}
+
+.bankOverview_wKI .smallStat_GXd {
+  flex: 0 0 auto;
+  width: auto;
+  /* 恢复 0.5.4 之前的 132px（长金额会溢出到隔壁，玩家接受的代价）。 */
+  min-width: 132px;
+}
+
+/* 银行窗口：顶栏永远可操作（小窗口缩小后也不能被挤出或挡住点击） */
+.bankWindowBody_eI2 {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.bankWindowBody_eI2 .topBar_u74 {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  pointer-events: auto;
+  flex: 0 0 auto;
+}
+
+/* 银行窗口：单列布局的「市民贷款明细块」（玩家点名：放在「违约拍卖」上方）。
+   内部三块（贷款审批 / 借款市民明细 / 市民贷款详情）各自内容高、不拉伸。 */
+.bankLoanBlock_vzA {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.bankLoanBlock_vzA > * {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 银行窗口专用类：确保三层都不使用 100vw/100vh（只用 % 与内联尺寸） */
+.bankOverlay_QU9 {
+  width: 100%;
+  height: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+}
+
+.bankPanelAnchor_IVa {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.bankPanel_ufT {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  box-sizing: border-box;
+}
+
+/* 四个操作按钮：窄窗口下可换行（不能溢出裁掉「还款」） */
+.bankWindowBody_eI2 .accountActions_iXf {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.bankWindowBody_eI2 .accountActions_iXf button {
+  flex: 1 1 140px;
+  min-width: 140px;
+}
+
+/* 顶栏按钮靠右并留内边距（小窗口下也不会被裁） */
+.bankWindowBody_eI2 .topBar_u74 {
+  padding-right: 12px;
+  justify-content: space-between;
+}
+
+.bankWindowBody_eI2 .topBarRight_FFM {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* 顶栏：显式 flex 行 + 100% 宽 + 右侧组 margin-left:auto（不用 sticky/absolute） */
+.bankWindowBody_eI2 .topBar_u74,
+.bankWindowBody_eI2 .topBar_u74 > div:first-child {
+  box-sizing: border-box;
+}
+
+.bankWindowBody_eI2 .topBar_u74 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 56px;
+  padding-right: 12px;
+  position: relative;
+  z-index: 5;
+  pointer-events: auto;
+}
+
+.bankWindowBody_eI2 .topBar_u74 .topBarRight_FFM {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+
+.bankWindowBody_eI2 .topBar_u74 button {
+  outline: none;
+}
+
+/* 顶栏终极修：允许换行 + 左侧可收缩 ⇒ 右侧三个按钮绝不被裁 */
+.bankWindowBody_eI2 .topBar_u74 {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 56px;
+  padding: 4px 12px 4px 0;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 50;
+  pointer-events: auto;
+}
+
+.bankWindowBody_eI2 .topBar_u74 .topBarLeft_sBK {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 12px;
+}
+
+.bankWindowBody_eI2 .topBar_u74 .topBarTitles_uKy {
+  min-width: 0;
+}
+
+.bankWindowBody_eI2 .topBar_u74 .topBarRight_FFM {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 1 auto;
+  margin-left: auto;
+  position: relative;
+  z-index: 50;
+  pointer-events: auto;
+}
+
+/* =====================================================================
+   市银行「市民与机构持仓」卡片的样式已**随卡片一起移动**到「金融监管」面板工程：
+     subprojects\ExchangeExtension\ui\src\extension\styles.css(.bankTier*)
+   这里不再保留副本（纯 UI 位置调整；卡片在主模组已无渲染点）。
+   ===================================================================== */
+
+/* =====================================================================================
+   ★ 「标签 / 数值」成对横排 —— 全工程唯一实现（cohtml 安全版，第 3 轮）★
+   -------------------------------------------------------------------------------------
+   玩家第三次截图的事实（这是本轮全部改动的依据）：
+     · 「分期进度 第 0 / 3 期」竖成 5 行、「下一期到期 第 742654 天」竖成 3 行；
+     · 「违约拍卖」`0 名市民 · 欠款 $0.00 · 可拍卖 $0.00` 一句竖成 4 行；
+     · 但同一行的「本期应还 $701,331.78」「逾期天数 0」「逾期人数 0」是横的。
+   两条已核实的证据：
+     1) 这些格子在 JSX 里的 className **逐字相同**（都是 styles.smallStat），
+        却一个竖一个横 ⇒ 根因不是类名、不是嵌套层级、不是 CSS 加载顺序，
+        而是「文字在窄盒子里的断行机会」：`第 0 / 3 期` 有空格可断，`$701,331.78` 没有。
+     2) 装机目录 `.cache\Mods\local\FinanceExchange\FinanceExchange.css` 里
+        确实存在上一轮的 `flex: 0 0 302px` + 两侧 `white-space: nowrap`（已逐条核对），
+        游戏里仍旧竖排 ⇒ cohtml 对 px 基宽的 flex 项 / 子项的量法不可信。
+   本轮写法（结构上不可能竖排）：
+     · 格子宽度**只来自百分比** 49%（一行两对），不写 px、不用 calc；
+     · 格子内部 `justify-content: space-between`，两个子元素 `flex: 0 0 auto`；
+     · `white-space: nowrap` 同时写在格子上（继承）和两个子元素上（双保险）；
+     · 这些类名**不包含 .smallStat**，因此基础规则 `.smallStat { flex-direction: column }`
+       根本落不到它们身上 —— 这是与前三轮最本质的区别。
+   值太长的格子（如「最近拍卖」整句）用 .pairItemWide 独占一行（100%），不缩小它。
+   cohtml 禁令：无 grid / 1fr / minmax() / repeat() / inline-block / min()max()clamp()
+               / align-self / font-family / order / word-break。
+   ===================================================================================== */
+
+/* 容器：一条 flex 行流，成对换行铺满整行。 */
+.pairFlow_Be2 {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 4px 2%;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 一对（= .pairItem 同时是「标签 / 数值」的唯一类名，两个区块共用）：
+   宽度 49%（两列一行）、内层不换行、标签左 / 数值右。 */
+.pairFlow_Be2 .pairItem_Bou {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  width: 49%;
+  min-width: 49%;
+  max-width: 49%;
+  flex: 0 0 49%;
+  box-sizing: border-box;
+  white-space: nowrap;
+  gap: 4px;
+  min-height: 32px;
+  padding: 3px 8px;
+  border: 1px solid #26292b;
+  border-radius: 4px;
+  background: #15181a;
+}
+
+/* 长值格子独占一行：只放宽宽度，不缩小文字（特异性与上条相同、位置在后 ⇒ 生效）。 */
+.pairFlow_Be2 .pairItemWide_SS1 {
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  flex: 0 0 100%;
+}
+
+/* 标签列：不参与伸缩、不换行。 */
+.pairFlow_Be2 .pairItem_Bou > span {
+  flex: 0 0 auto;
+  color: #a09b91;
+  font-size: 16px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* 数值列：不参与伸缩、不换行、右对齐。 */
+.pairFlow_Be2 .pairItem_Bou > strong {
+  flex: 0 0 auto;
+  color: #e9e6dd;
+  font-size: 18px;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 回收率色条：独占一行（百分比宽，不参与收缩 ⇒ 天然强制换行）。 */
+.pairFlow_Be2 .pairItemWide_SS1.loanRateBar_kUe {
+  min-height: 8px;
+}
+
+
+/* ===========================================================================
+ * 8. 窗口自适应：运行时尺寸分档（compact + narrow + dense）
+ * ---------------------------------------------------------------------------
+ * 为什么不用 @media：cohtml/Gameface 不支持媒体查询（docs\UI-LAYOUT-AUDIT.md §7），
+ * 写进样式表的 @media 在游戏里不生效。改用：
+ *   shared/fxSize.ts 读 window.innerWidth / innerHeight ⇒ 给面板根容器（.overlay）
+ *   挂 data-fx-size="compact|standard|wide" + data-fx-density="dense|normal"。
+ *
+ * 本节的三条硬约束（玩家要求「不得改变原版排版」）：
+ *   ① **wide（宽 ≥ 1900）一条规则都不作用**：本节所有选择器都带
+ *      [data-fx-size="compact"] 属性前缀，wide 档的根容器没有这个值 ⇒ 命中不了。
+ *   ② **standard（1400–1900）同样零规则**：本节只写 compact 档。
+ *      （该档下原版溢出的 20 处是「原版排版」本身，改它就等于改原版 ⇒ 见交付说明）
+ *   ③ 裸选择器一个都没加，规则全部放在文件末尾（同权重时后者生效，便于盖住原版值）。
+ *
+ * 触发条件（fxSizeOf）：宽 < 1880 或高 < 800 ⇒ compact；宽 < 960 ⇒ narrow；高 < 760 ⇒ dense。
+ * 原版三栏的设计最小宽 = 左 640 + 中(弹性) + 右 800 = 1880px，
+ * 装不下的视口原本会把中栏挤成 0–50px（实测：价格/盘口/K 线整块逐字竖排）。
+ * =========================================================================== */
+
+/* ---------- 8.1 三栏 → 单栏纵向堆叠 ----------
+ * 原版：.body 是单行 flex（左 640 固定 + 中弹性 + 右 800 固定），1250 视口下
+ *       内容宽 1440 ⇒ 面板裁掉 190px、中栏被压成 50px（实测 608 处违规的根因）。
+ * 紧凑：改成纵向排列，每栏独占整宽（1250），三栏各自保留自带的内部滚动；
+ *       .body 自己可纵向滚动 ⇒ 三段内容都可达（不会被 panel 的 overflow:hidden 裁掉）。
+ * 栏高用 vh 而不是定值：紧凑档的窗口高度本身就不固定（800/900/1080 都算紧凑）。 */
+[data-fx-size="compact"] .panel_wPt {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+[data-fx-size="compact"] .body_uo5 {
+  flex-direction: column;
+  min-height: 280px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+[data-fx-size="compact"] .colLeft_WTu {
+  flex: 0 0 auto;
+  width: 100%;
+  height: 42vh;
+  min-height: 240px;
+  border-right: 0;
+  border-bottom: 1px solid #26292b;
+}
+
+[data-fx-size="compact"] .colCenter_weK {
+  flex: 0 0 auto;
+  width: 100%;
+  height: 52vh;
+  min-height: 300px;
+}
+
+[data-fx-size="compact"] .colRight_ins {
+  flex: 0 0 auto;
+  width: 100%;
+  height: 56vh;
+  min-height: 320px;
+  border-left: 0;
+  border-top: 1px solid #26292b;
+}
+
+/* ---------- 8.2 顶栏允许换行 ----------
+ * 原版：.topBar 固定 75px + overflow:hidden，单行排 [标题][指数条][右侧按钮]；
+ *       指数条需要 1545px，1250 档只分到 92px ⇒ 被裁 1453px（实测 clipText）。
+ * 紧凑：允许换行，并把指数条整行独立（flex-basis:100%）⇒ 指数条自己再换行，
+ *       一个字段都不裁；高度由 min-height 兜底，不再写死 75px。 */
+[data-fx-size="compact"] .topBar_u74 {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 75px;
+  overflow: visible;
+  padding: 8px 16px;
+  gap: 8px 16px;
+}
+
+[data-fx-size="compact"] .topBarLeft_sBK {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+[data-fx-size="compact"] .topBarRight_FFM {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+[data-fx-size="compact"] .topBarRight_FFM .quoteStat_fJv {
+  display: none;
+}
+
+[data-fx-size="compact"] .indexBlock_VsG {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  overflow: visible;
+}
+
+/* ---------- 8.3 下单区两行化 ----------
+ * 原版：单行 [方向][数量拖动条 520 起][费用预览 800][大按钮 425][玩法提示]，
+ *       主行需要 1533px，1250 档只有 1220 ⇒ 溢出 313px，大按钮被裁到面板外。
+ * 紧凑：主行允许换行 ⇒ 第一行 [方向/杠杆] + [数量拖动条]，第二行 [费用预览]
+ *       + [大按钮] + [玩法提示]；数量拖动条下限 520 → 300（拖动条永远不会消失）。 */
+[data-fx-size="compact"] .orderBar_eSa {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 16px;
+}
+
+[data-fx-size="compact"] .orderMain_dAM {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px 16px;
+}
+
+[data-fx-size="compact"] .orderQty__fk {
+  flex: 1 1 480px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 420px;
+  gap: 8px 12px;
+}
+
+[data-fx-size="compact"] .orderQty__fk .dragWrap_sPM {
+  flex: 1 1 260px;
+  width: auto;
+  min-width: 0;
+}
+
+[data-fx-size="compact"] .leverageNote_FhZ,
+[data-fx-size="compact"] .ratioRow_iOX {
+  flex: 1 1 100%;
+}
+
+[data-fx-size="compact"] .orderConfirm_gQ6 {
+  flex: 1 1 100%;
+  flex-direction: row-reverse;
+  width: 100%;
+  min-width: 0;
+  gap: 16px;
+}
+
+[data-fx-size="compact"] .orderPreview_Od_ {
+  flex: 1 1 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  width: auto;
+  min-width: 0;
+  gap: 4px 16px;
+}
+
+[data-fx-size="compact"] .orderPreview_Od_ .previewRowStack_CZ7 {
+  flex: 0 0 440px;
+  width: 440px;
+  min-width: 0;
+}
+
+[data-fx-size="compact"] .orderPreview_Od_ .previewRow_k6s {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+
+[data-fx-size="compact"] .orderPreview_Od_ .previewRow_k6s strong {
+  font-size: 16px;
+}
+
+[data-fx-size="compact"] .orderRisk_RNP {
+  flex: 0 0 100%;
+  width: 100%;
+  max-width: 100%;
+  font-size: 14px;
+}
+
+[data-fx-size="compact"] .orderAction_h6d {
+  flex: 0 0 300px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: center;
+  width: 300px;
+  gap: 8px;
+}
+
+[data-fx-size="compact"] .supplyNote_Wi7,
+[data-fx-size="compact"] .orderFeedback_yOa {
+  flex: 1 1 100%;
+}
+
+[data-fx-size="compact"] .orderAction_h6d .submitButton_fxQ {
+  flex: 1 1 140px;
+  min-height: 50px;
+  font-size: 18px;
+}
+
+[data-fx-size="compact"] .orderFeedback_yOa {
+  min-height: 34px;
+  padding: 4px 8px;
+  font-size: 16px;
+}
+
+[data-fx-size="compact"] .impactNote_X2W {
+  display: none;
+}
+
+/* 矮窗口只压缩间距，不降低字号；仍放不下时由面板整体滚动兜底。 */
+[data-fx-density="dense"] .topBar_u74 {
+  padding: 4px 12px;
+  gap: 4px 12px;
+}
+
+[data-fx-density="dense"] .tabGroups_hWs {
+  height: 36px;
+}
+
+[data-fx-density="dense"] .tabBar_tik {
+  height: 44px;
+}
+
+[data-fx-density="dense"] .orderBar_eSa {
+  padding: 8px 12px;
+  gap: 4px 12px;
+}
+
+[data-fx-density="dense"] .orderMain_dAM {
+  gap: 4px 12px;
+}
+
+[data-fx-density="dense"] .orderQty__fk {
+  gap: 4px 8px;
+}
+
+[data-fx-density="dense"] .orderConfirm_gQ6 {
+  gap: 8px;
+}
+
+[data-fx-density="dense"] .orderAction_h6d .submitButton_fxQ {
+  min-height: 44px;
+}
+
+[data-fx-density="dense"] .orderFeedback_yOa {
+  min-height: 30px;
+  padding: 3px 8px;
+}
+
+/* 极窄窗口改为操作区在上、预览区在下，避免固定宽度列挤出屏幕。 */
+[data-fx-width="narrow"] .topBar_u74 {
+  padding: 4px 8px;
+  gap: 4px 8px;
+}
+
+[data-fx-width="narrow"] .topBarSub_Bdy,
+[data-fx-width="narrow"] .indexBreadth_m8V,
+[data-fx-width="narrow"] .indexTurnover_hV1 {
+  display: none;
+}
+
+[data-fx-width="narrow"] .topBarMark_ErC {
+  width: 38px;
+  height: 36px;
+  font-size: 18px;
+}
+
+[data-fx-width="narrow"] .topBarTitle_KOk {
+  font-size: 20px;
+}
+
+[data-fx-width="narrow"] .indexName_JOH {
+  font-size: 18px;
+}
+
+[data-fx-width="narrow"] .indexValue__44 {
+  font-size: 24px;
+}
+
+[data-fx-width="narrow"] .indexChange_ADB {
+  font-size: 18px;
+}
+
+[data-fx-width="narrow"] .body_uo5 {
+  flex: 0 0 auto;
+  min-height: 640px;
+}
+
+[data-fx-width="narrow"] .colLeft_WTu {
+  height: 180px;
+  min-height: 180px;
+}
+
+[data-fx-width="narrow"] .colCenter_weK {
+  height: 220px;
+  min-height: 220px;
+}
+
+[data-fx-width="narrow"] .colRight_ins {
+  height: 240px;
+  min-height: 240px;
+}
+
+[data-fx-width="narrow"] .orderBar_eSa {
+  padding-right: 8px;
+  padding-left: 8px;
+}
+
+[data-fx-width="narrow"] .orderMain_dAM {
+  gap: 8px 8px;
+}
+
+[data-fx-width="narrow"] .orderQty__fk {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+[data-fx-width="narrow"] .orderQty__fk .dragWrap_sPM {
+  flex: 1 1 220px;
+}
+
+[data-fx-width="narrow"] .orderConfirm_gQ6 {
+  flex-direction: column-reverse;
+  flex-wrap: nowrap;
+  width: 100%;
+  gap: 8px;
+}
+
+[data-fx-width="narrow"] .orderAction_h6d {
+  flex: 1 1 100%;
+  width: 100%;
+}
+
+[data-fx-width="narrow"] .orderAction_h6d .submitButton_fxQ {
+  flex: 1 1 180px;
+}
+
+[data-fx-width="narrow"] .orderPreview_Od_ {
+  flex: 1 1 100%;
+  width: 100%;
+  gap: 4px 8px;
+}
+
+[data-fx-width="narrow"] .orderPreview_Od_ .previewRowStack_CZ7 {
+  flex: 1 1 45%;
+  width: auto;
+  min-width: 0;
+}
+
+/* ---------- 8.4 关键数据网格：每行 2 格 ----------
+ * 原版固定 width:25%（左栏 640 ⇒ 每格 156px），而 `$25,000,000.00` 在 24px 字号下
+ * 需要 186px ⇒ 长金额画到隔壁格子（三档都有，玩家接受的取舍）。
+ * 紧凑档左栏变成整宽 1250，若不改仍然 4 格一行（312px 一格）——够宽了，
+ * 但「每行 2 格」是任务书要求的最小必要规则，也让窄一点的紧凑窗口同样安全。 */
+[data-fx-size="compact"] .metricCell_Pzv {
+  flex: 1 1 45%;
+  width: auto;
+  min-width: 0;
+}
+
+/* ---------- 8.5 表格容器的横向兜底 ----------
+ * 紧凑档右栏虽然变宽了，但页签内容（交易所/债券/因子）里有超出栏宽的固定宽块：
+ * 给容器加横向滚动兜底，宁可让玩家横拖，也不让内容被 overflow:hidden 裁掉。 */
+[data-fx-size="compact"] .tabPanel_Jfb {
+  overflow-x: auto;
+}
+
+/* ---------- 8.6 紧凑档里仍然放不下的四个固定宽块 ----------
+ * 这几条都是 0.5.3 那一轮**已经验证过**的修复值，只在这里以 compact 作用域重新启用；
+ * 原版（standard / wide）一律保持回退后的值，因此不影响 ≥1900 的排版。
+ *
+ * ① 左栏自绘滚动条行：.colLeftInner 是 `flex:none; width:100%`，滚动条 15px+1px 边框
+ *    再叠上去 ⇒ 行内容 1236 > 行宽 1220（右侧 16px 被 .colLeft 的 overflow:hidden 裁掉）。
+ *    实测 1280 档每场景 2 处（共 40 处）。改回「可收缩」让它和滚动条共享这一行。
+ * ② 交易所页签 5 个指标：.exchangeMetrics 是单行 + 子项 `min-width:115px`，
+ *    金额 `$1,234,567.89` 需要 165px ⇒ 数值画到隔壁（实测 121/165，共 12 处）。
+ *    紧凑档允许换行 + 把下限提到 165px。
+ * ③ 债券页签 .accountGrid 的 .smallStat：`min-width:115px`，`$5,000,000,000.00` 需 179px
+ *    （实测 174/179，共 3 处）⇒ 紧凑档下限 190px。
+ * ④ 城市因子页 .factorGrid：`width:100% + padding 18px 20px` 但缺 box-sizing
+ *    ⇒ 1235 + 40 = 1275 超出右栏 1235（实测 6 处，被 .offsetViewport 裁掉）。
+ */
+[data-fx-size="compact"] .colLeftInner_Rfj {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+[data-fx-size="compact"] .exchangeMetrics_HqB {
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+
+[data-fx-size="compact"] .exchangeMetrics_HqB .quoteStat_fJv {
+  min-width: 165px;
+}
+
+[data-fx-size="compact"] .accountGrid_JKN .smallStat_GXd {
+  min-width: 190px;
+}
+
+[data-fx-size="compact"] .factorGrid_pEy {
+  box-sizing: border-box;
+}
+/* 说明：字号不降。
+ * 玩家已有「界面缩放」设置（uiScalePercent，等比缩放整块面板），再叠加字号调整
+ * 会得到无法预期的字重/行高；实测紧凑档的违规全部来自宽度分配，不是字号过大。 */
+
+/* =====================================================================
+   0.5.5 · 视觉收敛（去"AI 味"）—— 纯颜色 / 字重 / 行距 / 圆角 / 阴影 /
+   透明边框。不新增任何 width / height / padding / margin / flex /
+   display / position 声明；边框宽度仍是 1px，只把颜色转透明，
+   因此不改变任何布局几何。
+   ===================================================================== */
+
+/* ① 内层"框套框"改用底色差 + 分隔线：边框仍在（1px）但转为透明。 */
+.bookRow_gYq,
+.orderFeedback_yOa,
+.feeLine_jsi,
+.feeControl_Qqu,
+.eventRow_yN8,
+.pickRow_XFo,
+.settlementRow_cFy,
+.settlementCountdown_rQL,
+.pairFlow_Be2 .pairItem_Bou,
+.leaderCard_sK_,
+.buildingBlock_zWe,
+.auctionRow_ABk,
+.auctionConfirm_E4X,
+.bankStatus_FyS {
+  border-color: transparent;
+}
+
+/* ② 选中态仍然要看得见（上面把它们统一转透明了）。 */
+.pickRow_XFo.pickRowActive_xSM {
+  border-color: #b9b3a5;
+}
+.leaderSeatRow_T13.leaderSeatPlayer_H8t {
+  border-color: #b9b3a5;
+}
+.settlementCountdown_rQL.settlementCountdownWarn_mSp {
+  border-color: #3b3226;
+}
+.bankStatus_FyS.bankStatusOk_Lga {
+  border-color: #2c4437;
+}
+.bankStatus_FyS.bankStatusBad_qBk {
+  border-color: #3b2a2b;
+}
+
+/* ③ 小标签（标的标签 / 未解锁 / 锁 / 事件标签）中性化：不再用金色底 + 金边。 */
+.quoteTag_XIM,
+.assetLock_sDg,
+.lockTag_ARc,
+.eventTag_tsE {
+  border-color: #3a3d3f;
+  background: rgba(255, 255, 255, 0.04);
+  color: #a09b91;
+  font-weight: 600;
+}
+
+/* ④ 关闭按钮：危险操作红字红边，不用红底。 */
+.closeButton_lRU:hover {
+  border-color: #e5726f;
+  color: #e5726f;
+}
+
+/* ⑤ 次级按钮统一：透明底 + 1px 边框 + 次文字色。 */
+.accountActions_iXf button {
+  border-color: #3a3d3f;
+  background: transparent;
+  color: #a09b91;
+  font-weight: 600;
+}
+.accountActions_iXf button:hover {
+  border-color: #b9b3a5;
+  color: #e9e6dd;
+}
+.smallWindowButton_Gwp,
+.pauseButton_OAd,
+.feeButton_y9N,
+.feeButtonWide_Yxt,
+.feePreset_K4t,
+.ratioButton_S2H,
+.focusClear_I6w,
+.dragStep_RD9 {
+  border-color: #3a3d3f;
+  color: #a09b91;
+  font-weight: 600;
+}
+.smallWindowButton_Gwp:hover,
+.pauseButton_OAd:hover,
+.feeButton_y9N:hover,
+.feeButtonWide_Yxt:hover,
+.feePreset_K4t:hover,
+.ratioButton_S2H:hover,
+.focusClear_I6w:hover,
+.dragStep_RD9:hover {
+  border-color: #b9b3a5;
+  color: #e9e6dd;
+}
+
+/* ⑥ 平仓：危险操作红字红边，不用红底。 */
+.closeRow_Wg_ {
+  border-color: #3b2a2b;
+  background: transparent;
+  color: #e5726f;
+  font-weight: 600;
+}
+.closeRow_Wg_:hover {
+  border-color: #e5726f;
+  color: #e5726f;
+}
+
+/* ⑦ 主按钮：蓝底白字（买卖方向沿用 A 股券商配色：买入红、卖出绿）。 */
+.upgradeButton_zlN,
+.eventTrigger_GJy {
+  border-color: #e9e6dd;
+  background: #e9e6dd;
+  color: #141311;
+}
+
+/* ⑧ 去掉发光 / 重阴影，只保留极轻的一层。 */
+.orderBar_eSa {
+  box-shadow: none;
+}
+.liveDot_eUQ.live_wgv {
+  box-shadow: none;
+}
+.menuEntry_Up5,
+.feeControl_Qqu,
+.feeLine_jsi {
+  box-shadow: none;
+}
+
+/* ⑨ 银行窗口顶栏按钮不再用霓虹描边。 */
+.bankWindowBody_eI2 .topBar_u74 button {
+  outline: 1px solid #3a3d3f;
+}
+
+/* ⑩ 行距：表格行 1.35、说明文字 1.5（只加在不会改变外框尺寸的元素上）。 */
+.tableRow_iXK,
+.tableHead_sle,
+.fillGrid_zY9 {
+  line-height: 1.35;
+}
+
+/* ⑪ 表头：底色带 + 次文字色，去掉表头下边框（用底色差分隔，宽度仍是 1px 透明）。 */
+.tableHead_sle {
+  border-bottom-color: transparent;
+  background: #15181a;
+  color: #a09b91;
+}
+.statusText_xBO,
+.feeNote_kmm,
+.feeHint_MpS,
+.liqNote_dW_,
+.focusNote_iKL,
+.eventNote__j7,
+.eventHintText_CVC,
+.settlementEstimate_QYW,
+.settlementWarning_OmF {
+  line-height: 1.5;
+}
+
+/* ---------- 平仓两步确认覆盖层（拖动条选数量 + 确认） ----------
+ *
+ * 位置：挂在 `.panel`（position: fixed，本身是定位包含块）内部、`position: absolute`
+ * 满铺 ⇒ **完全不占布局空间**，持仓表 6 列几何、聚焦卡片、下单区宽高全部零改动。
+ *
+ * 尺寸只出现在这一层新增的覆盖层里（不写死 vw/vh：宽度是 min(560px, 86%)，
+ * 高度由内容撑开），因此既不会撑宽面板，也不会把既有行高改掉。
+ *
+ * 滑块本身**不在这里**：`DragSlider` 继续用既有的 .dragWrap/.dragHead/.dragRow/
+ * .dragStep/.dragTrack/.dragTrackActive/.dragFill/.dragThumb，颜色与手感与下单区完全一致。
+ */
+.closeOverlay_wU4 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background: rgba(8, 10, 12, 0.72);
+}
+
+.closeCard_jjw {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 12px;
+  width: 560px;
+  max-width: 86%;
+  box-sizing: border-box;
+  padding: 20px 24px;
+  border: 1px solid #343739;
+  border-radius: 6px;
+  background: #171a1c;
+  color: #e9e6dd;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.closeCardHead_m68 {
+  color: #e9e6dd;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.closeCardNote_HlJ {
+  color: #a09b91;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+/* 无可平量（全部被平仓竞价单冻结）时的提示：说明原因，不给一个注定被拒的确认。 */
+.closeCardWarn_Jfu {
+  padding: 8px 12px;
+  border: 1px solid #3b2a2b;
+  border-radius: 4px;
+  color: #e5726f;
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.closeCardActions_s_A {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* 覆盖层里的「确认平仓 X 股」：沿用既有 .closeRow（危险操作红字红边），
+   只把宽度交给 flex 分配（确认按钮占双份，避免「确认平仓 1,234,567 股」折行），
+   不引入新的尺寸常量；`white-space: nowrap` 与既有按钮同一套写法。 */
+.closeCardActions_s_A .closeRow_Wg_,
+.closeCardActions_s_A .ratioButton_S2H {
+  flex: 1 1 0;
+  white-space: nowrap;
+}
+
+.closeCardActions_s_A .closeRow_Wg_ {
+  flex: 2 1 0;
+}
+
+/* 新手引导与错误恢复：覆盖在面板内，不改变三栏和下单区布局。 */
+.guideOverlay_Pmy,
+.errorRecoveryOverlay_aCZ {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 20px;
+  background: rgba(8, 10, 12, 0.78);
+}
+
+.errorRecoveryOverlay_aCZ {
+  position: fixed;
+  z-index: 1200;
+}
+
+.guideCard_NUn,
+.errorRecoveryCard_mRB {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 16px;
+  width: 600px;
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1px solid #343739;
+  border-radius: 6px;
+  background: #171a1c;
+  color: #e9e6dd;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.guideHead_QcS {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.guideEyebrow_hHX {
+  margin-bottom: 8px;
+  color: #b9b3a5;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.guideProgress_WKp {
+  display: flex;
+  gap: 8px;
+}
+
+.guideProgress_WKp span {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: 2px;
+  background: #2f3234;
+}
+
+.guideProgress_WKp .guideProgressActive_PN9 {
+  background: #e9e6dd;
+}
+
+.guideBody_mLT {
+  min-height: 96px;
+  color: #e9e6dd;
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.guideCue_xjP {
+  padding: 12px 12px;
+  border-left: 3px solid #b9b3a5;
+  background: #1a1d1f;
+  color: #c9c3b6;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.guideActions_UIL,
+.closeCardActions_s_A {
+  flex-wrap: wrap;
+}
+
+.guideActions_UIL button {
+  flex: 1 1 110px;
+}
+
+.errorRecoveryDetails_rna {
+  color: #a09b91;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.errorRecoveryDetails_rna summary {
+  cursor: pointer;
+  color: #b9b3a5;
+}
+
+.featureGuide_gWc {
+  flex: none;
+  margin-bottom: 8px;
+  border: 1px solid #2f3234;
+  border-radius: 4px;
+  background: #171a1c;
+  color: #c9c4b9;
+}
+
+.featureGuide_gWc summary {
+  cursor: pointer;
+  padding: 8px 12px;
+  color: #c9c3b6;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.featureGuideBody_TbI {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.featureGuideUnlock_vOC {
+  color: #c9964e;
+}
+
+[data-fx-size="narrow"] .guideCard_NUn,
+[data-fx-size="narrow"] .errorRecoveryCard_mRB {
+  padding: 16px;
+}
+
+[data-fx-size="narrow"] .guideBody_mLT {
+  min-height: 0;
+  font-size: 16px;
+}
+
+/* =========================================================
+ * 基金面板（任务卡 A005：净值解释 / 清盘确认 / 可访问性）。
+ *
+ * FundPanel 主体布局仍走组件内联 flex（与 IpoPanel 同一约定）；
+ * 这里只放**伪类与覆盖层**——:focus 描边、aria-live 提示文字、
+ * 清盘确认弹层无法用内联样式表达，任务卡 A005 允许改本文件。
+ * 规则与 tools\check-cohtml.ps1 兼容：无 grid / 1fr / inline-block /
+ * align-self / font 简写 / min-max-clamp / :disabled / word-break 等。
+ * ========================================================= */
+
+/* 键盘可达（A005 ③）：操作区的输入框 / 按钮 / 折叠标题获得焦点时给高对比
+   骨白描边（#e9e6dd 在深底上对比度约 15:1）。outline 不参与布局，
+   不会改变三栏几何（布局审计里 outline 也不算重叠）。 */
+.fundFocusAid_hM3 input:focus,
+.fundFocusAid_hM3 button:focus,
+.fundFocusAid_hM3 summary:focus {
+  outline: 2px solid #e9e6dd;
+  outline-offset: 1px;
+}
+
+/* 禁用原因 / 口径注释（A005 ①③）：aria-live 区的可读文本，
+   颜色 #ddd8cd 在面板底色 #0f1112 上对比度约 12:1（高对比度）。 */
+.fundHint_e5c {
+  color: #ddd8cd;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* 清盘确认弹层（A005 ②）：position:fixed 挂到 document.body
+   （面板本体在 ExchangeApp.tsx 里就是 Portal 到 body 的，同一先例），
+   完全跳出右栏 OffsetScroll 的 transform 位移与 overflow 裁剪，
+   确认框不会跟着内容滚动；z-index 高于全屏 .overlay（2147482000）。 */
+.fundConfirmLayer_zaC {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 20px;
+  background: rgba(8, 10, 12, 0.78);
+}
+
+/* 确认框内的份额 / 预计兑付明细行：两栏（标签左、数值右），窄宽度可换行。 */
+.fundConfirmRows_x1u {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fundConfirmRow_kKy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #e9e6dd;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.fundConfirmRowLabel_n8e {
+  color: #a09b91;
+}
+
+.fundConfirmRowValue_z35 {
+  font-weight: 500;
+}
+
+

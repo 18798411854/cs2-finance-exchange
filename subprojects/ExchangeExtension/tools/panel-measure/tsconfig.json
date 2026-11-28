@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Node",
+    "isolatedModules": true,
+    "strict": false,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "baseUrl": "../../ui/src",
+    "paths": {
+      "shared/*": ["../../../../ui/src/shared/*"]
+    },
+    "typeRoots": ["../../../../ui/types"]
+  },
+  "include": ["./**/*.ts", "./**/*.tsx", "../../../../ui/types/**/*.d.ts"]
+}

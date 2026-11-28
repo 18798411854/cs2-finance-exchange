@@ -1,0 +1,16 @@
+﻿{
+  "assetName": "TradingCenter",
+  "displayName": "Skyline Finance Exchange",
+  "displayNameZh": "\u5929\u9645\u7ebf\u91d1\u878d\u4ea4\u6613\u6240",
+  "category": "Office",
+  "lotSize": [12, 10],
+  "entranceSide": "front",
+  "employees": 240,
+  "attractiveness": 28,
+  "electricityConsumption": 420,
+  "waterConsumption": 560,
+  "upkeep": 24000,
+  "constructionCost": 980000,
+  "unlockPopulation": 12000,
+  "marketLiquidity": 1.0
+}

@@ -1,0 +1,305 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>contrast dump</title>
+    <!--
+      Computed-style dumper for the WCAG contrast audit (tools only; no UI markup).
+
+      Loads an ALREADY BUILT harness bundle (panel-shot / panel-measure) and, once the
+      panel has rendered, walks the live DOM and records for every visible element:
+        · computed color / font-size / font-weight (so the AA threshold can be chosen)
+        · the *effective* backdrop (all ancestor background layers composited, rgba included)
+        · whether the colour came from an inline style attribute
+        · non-text paint (background / border / svg stroke+fill) for the 3:1 rule
+
+      Usage:  dump.html?js=../panel-shot/build/shot.js&css=../panel-shot/build/shot.css
+      The result is written into a hidden node as a single marker line, so that
+      `msedge --headless --dump-dom` can capture it.  Marker: AUDIT_JSON_PAYLOAD
+    -->
+    <script>
+      var q = new URLSearchParams(location.search);
+      var css = q.get("css");
+      var js = q.get("js");
+      if (css) document.write('<link rel="stylesheet" href="' + css + '">');
+
+      // Timer governor: every timer the harness schedules is recorded so that a
+      // &freeze=1 run can cancel ALL of them and stop the scenario loop dead. Without
+      // this, a --screenshot run drifts to a later scenario than the --dump-dom run
+      // and the two pictures show different panels.
+      (function () {
+        var pending = [];
+        var realSetTimeout = window.setTimeout;
+        var realSetInterval = window.setInterval;
+        window.setTimeout = function (fn, ms) {
+          var id = realSetTimeout.apply(window, arguments);
+          pending.push(id);
+          return id;
+        };
+        window.setInterval = function (fn, ms) {
+          var id = realSetInterval.apply(window, arguments);
+          pending.push(id);
+          return id;
+        };
+        window.__freezeTimers = function () {
+          window.setTimeout = function () { return 0; };
+          window.setInterval = function () { return 0; };
+          for (var i = 0; i < pending.length; i++) {
+            try { clearTimeout(pending[i]); clearInterval(pending[i]); } catch (e) { /* ignore */ }
+          }
+          pending.length = 0;
+        };
+      })();
+    </script>
+    <style>
+      html, body { margin: 0; padding: 0; background: #14181c; }
+    </style>
+  </head>
+  <body>
+    <!-- #stage is used by the NaturalDisaster harness; #root by the others. -->
+    <div id="stage"></div>
+    <div id="root"></div>
+    <script>
+      if (js) document.write('<script src="' + js + '"><\/script>');
+    </script>
+    <script>
+      (function () {
+        function px(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+
+        // Parse a computed colour ("rgb(a)(...)" or "#rrggbb") into {r,g,b,a}.
+        function parse(value) {
+          if (!value) return null;
+          var text = String(value).trim();
+          if (text === "transparent" || text === "none" || text === "") return null;
+          var m = /^#([0-9a-fA-F]{3,8})$/.exec(text);
+          if (m) {
+            var h = m[1];
+            if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+            return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: 1 };
+          }
+          m = /^rgba?\(([^)]+)\)$/i.exec(text);
+          if (!m) return null;
+          var parts = m[1].split(/[,/\s]+/).filter(function (s) { return s.length > 0; });
+          var a = parts.length > 3 ? parseFloat(parts[3]) : 1;
+          return { r: parseFloat(parts[0]), g: parseFloat(parts[1]), b: parseFloat(parts[2]), a: isNaN(a) ? 1 : a };
+        }
+
+        function hexOf(c) {
+          function two(v) { var s = Math.round(v).toString(16); return s.length < 2 ? "0" + s : s; }
+          return "#" + two(c.r) + two(c.g) + two(c.b);
+        }
+
+        function over(top, bottom) {
+          var a = top.a;
+          return { r: top.r * a + bottom.r * (1 - a), g: top.g * a + bottom.g * (1 - a), b: top.b * a + bottom.b * (1 - a), a: 1 };
+        }
+
+        var PAGE_BASE = { r: 0x14, g: 0x18, b: 0x1c, a: 1 };
+
+        // Effective backdrop for `el`: every ancestor background layer from the page
+        // base down to the element itself, composited in paint order.
+        function backdrop(el) {
+          var layers = [];
+          var node = el;
+          var guard = 0;
+          while (node && node.nodeType === 1 && guard < 64) {
+            var cs = getComputedStyle(node);
+            var bg = parse(cs.backgroundColor);
+            var img = cs.backgroundImage && cs.backgroundImage !== "none" ? cs.backgroundImage : "";
+            if (bg && bg.a > 0) layers.unshift({ color: bg, from: node });
+            if (img) layers.unshift({ image: img, from: node });
+            node = node.parentElement;
+            guard += 1;
+          }
+          var acc = PAGE_BASE;
+          var trace = [];
+          for (var i = 0; i < layers.length; i++) {
+            if (layers[i].image) { trace.push("img"); continue; }
+            acc = over(layers[i].color, acc);
+            trace.push(hexOf(layers[i].color) + (layers[i].color.a < 1 ? "(" + layers[i].color.a + ")" : ""));
+          }
+          return { color: acc, trace: trace.join(" > ") };
+        }
+
+        function localList(el) {
+          var raw = el.getAttribute("class");
+          return raw ? raw.trim().split(/\s+/).filter(Boolean) : [];
+        }
+
+        function pathOf(el, levels) {
+          var parts = [];
+          var node = el;
+          var guard = 0;
+          while (node && node.nodeType === 1 && guard < levels) {
+            var tag = node.tagName.toLowerCase();
+            if (tag === "body" || tag === "html") break;
+            var cls = localList(node)[0];
+            parts.unshift(tag + (cls ? "." + cls : ""));
+            node = node.parentElement;
+            guard += 1;
+          }
+          return parts.join(" > ");
+        }
+
+        function ownText(el) {
+          var out = "";
+          for (var i = 0; i < el.childNodes.length; i++) {
+            var n = el.childNodes[i];
+            if (n.nodeType === 3) out += n.nodeValue;
+          }
+          return out.replace(/\s+/g, " ").trim();
+        }
+
+        function visible(el) {
+          var cs = getComputedStyle(el);
+          if (cs.display === "none" || cs.visibility === "hidden") return false;
+          if (parseFloat(cs.opacity) === 0) return false;
+          var r = el.getBoundingClientRect();
+          return r.width > 1 && r.height > 1;
+        }
+
+        function walk() {
+          var rows = [];
+          var all = document.querySelectorAll("*");
+          for (var i = 0; i < all.length; i++) {
+            var el = all[i];
+            if (!visible(el)) continue;
+            var cs = getComputedStyle(el);
+            var text = ownText(el);
+            var isSvg = el.namespaceURI === "http://www.w3.org/2000/svg";
+            var bg = parse(cs.backgroundColor);
+            var rect = el.getBoundingClientRect();
+            // Border paint is reported for the side that actually carries the visible
+            // line. Summing the widths and reading borderTopColor reported rgb(0,0,0)
+            // for bottom-only separators, which polluted the non-text table.
+            var sides = [
+              { width: px(cs.borderTopWidth), color: cs.borderTopColor },
+              { width: px(cs.borderRightWidth), color: cs.borderRightColor },
+              { width: px(cs.borderBottomWidth), color: cs.borderBottomColor },
+              { width: px(cs.borderLeftWidth), color: cs.borderLeftColor }
+            ];
+            var bw = 0;
+            var borderColor = "";
+            for (var s = 0; s < sides.length; s++) {
+              bw += sides[s].width;
+              // `border-color: transparent` (used to reserve 1px without painting it)
+              // computes to rgba(0,0,0,0) -- that is NOT a black border, skip it.
+              var bc = parse(sides[s].color);
+              if (sides[s].width > 0 && !borderColor && bc && bc.a > 0) borderColor = sides[s].color;
+            }
+            if (!borderColor) bw = 0;
+            var isSvg = el.namespaceURI === "http://www.w3.org/2000/svg";
+            var SVG_SHAPES = { line: 1, rect: 1, polygon: 1, polyline: 1, path: 1, circle: 1, ellipse: 1 };
+            var paints = isSvg && SVG_SHAPES[el.tagName.toLowerCase()] === 1;
+            var stroke = paints ? cs.stroke : "";
+            var fill = paints ? cs.fill : "";
+
+            var hasText = text.length > 0;
+            var hasBg = !!(bg && bg.a > 0);
+            var hasBorder = bw > 0 && rect.width > 4 && rect.height > 4;
+            var hasPaint = !!(paints && ((stroke && stroke !== "none") || (fill && fill !== "none" && fill !== "rgba(0, 0, 0, 0)")));
+            if (!hasText && !hasBg && !hasBorder && !hasPaint) continue;
+
+            var styleAttr = el.getAttribute("style") || "";
+            var layer = backdrop(el);
+            // A surface element (slider fill, data bar, status dot) is painted ON its
+            // parent, so its own background must be excluded from the backdrop stack.
+            var parentLayer = el.parentElement ? backdrop(el.parentElement) : layer;
+            var row = {
+              tag: el.tagName.toLowerCase(),
+              cls: localList(el),
+              path: pathOf(el, 3),
+              text: text.slice(0, 28),
+              fs: px(cs.fontSize),
+              fw: cs.fontWeight,
+              color: hasText ? hexOf(parse(cs.color) || { r: 0, g: 0, b: 0 }) : "",
+              bg: hexOf(layer.color),
+              parentBg: hexOf(parentLayer.color),
+              trace: layer.trace,
+              own: hasBg ? hexOf(bg) + (bg.a < 1 ? "/" + bg.a : "") : "",
+              w: Math.round(rect.width),
+              h: Math.round(rect.height),
+              x: Math.round(rect.left),
+              y: Math.round(rect.top),
+            };
+            if (styleAttr && /(^|;)\s*(color|background|backgroundColor|border)/i.test(styleAttr)) {
+              row.inline = styleAttr.slice(0, 80);
+            }
+            if (hasText && /#|rgb/i.test(styleAttr)) row.colorInline = true;
+            if (hasBorder && borderColor) {
+              row.border = hexOf(parse(borderColor) || { r: 0, g: 0, b: 0 });
+              row.borderWidth = bw;
+            }
+            if (hasPaint) {
+              if (stroke && stroke !== "none") row.stroke = hexOf(parse(stroke) || { r: 0, g: 0, b: 0 });
+              if (fill && fill !== "none") row.fill = hexOf(parse(fill) || { r: 0, g: 0, b: 0 });
+            }
+            rows.push(row);
+          }
+          return rows;
+        }
+
+        var started = Date.now();
+        var lastCount = -1;
+        var stable = 0;
+        // &freeze=1&hold=<text>: stop the harness as soon as <text> is on screen, so a
+        // --screenshot run lands on exactly the state a --dump-dom run measures.
+        var holdText = q.get("hold") || "";
+        var holdClass = q.get("holdclass") || "";
+        var freeze = q.get("freeze") === "1";
+        var stripBase = q.get("strip") || "";
+        var frozen = false;
+        // &strip=<baseClass>: reproduce a "modifier without base class" defect picture
+        // by removing the hashed base class from elements that carry both. The resulting
+        // DOM is byte-identical to what React produced before the class fix.
+        function applyStrip() {
+          if (!stripBase) return;
+          var all = document.querySelectorAll('[class*="' + stripBase + 'Muted"]');
+          for (var i = 0; i < all.length; i++) {
+            var el = all[i];
+            Array.prototype.slice.call(el.classList).forEach(function (name) {
+              if (name !== stripBase + "Muted" && !/^actionButtonMuted/.test(name) && new RegExp("^" + stripBase + "_").test(name)) {
+                el.classList.remove(name);
+              }
+            });
+          }
+        }
+        function poll() {
+          var panel = document.querySelector('[class*="panel"]');
+          var count = document.querySelectorAll("*").length;
+          if (panel) {
+            if (count === lastCount) stable += 1; else stable = 0;
+            lastCount = count;
+          }
+          var waited = Date.now() - started;
+          var ready = (!holdText && !holdClass) || (holdText && document.body.textContent.indexOf(holdText) >= 0) || (holdClass && !!document.querySelector('[class*="' + holdClass + '"]'));
+          // freeze=2: stop the instant the hold element exists. Needed for --screenshot,
+          // which Chromium captures earlier than --dump-dom reads the DOM.
+          var immediate = freeze === "2" && ready;
+          if (immediate || (stable >= 4 && waited > 1500 && ready) || waited > 20000) {
+            if (freeze && !frozen) {
+              frozen = true;
+              applyStrip();
+              if (window.__freezeTimers) window.__freezeTimers();
+            }
+            var payload = {
+              url: location.search,
+              title: document.title,
+              waited: waited,
+              rows: walk(),
+            };
+            var pre = document.createElement("pre");
+            pre.id = "contrast";
+            pre.style.display = "none";
+            pre.textContent = "AUDIT_JSON_PAYLOAD " + JSON.stringify(payload);
+            document.body.appendChild(pre);
+            document.title = "CONTRAST_READY";
+            return;
+          }
+          setTimeout(poll, 120);
+        }
+        poll();
+      })();
+    </script>
+  </body>
+</html>

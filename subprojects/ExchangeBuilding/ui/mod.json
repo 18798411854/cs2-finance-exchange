@@ -1,0 +1,8 @@
+{
+  "id": "ExchangeBuilding",
+  "displayName": "交易所建筑 / Exchange Building",
+  "author": "大a掌舵人",
+  "version": "0.2.0",
+  "description": "Adds a placeable trading centre to the exchange. The building is created at runtime by duplicating an existing in-game commercial tower (no art assets required) with a fixed prefab name, so saved buildings survive reloads. The building levels up to 5 following the exchange level, grants a trade-fee discount (3% per level) and a city-bank credit bonus (10% per level), and only one may exist per city.",
+  "isCodeMod": true
+}

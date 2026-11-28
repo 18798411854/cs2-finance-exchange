@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>NaturalDisaster panel measurement</title>
+    <link rel="stylesheet" href="build/measure.css" />
+  </head>
+  <body style="margin: 0; background: #1a1e24">
+    <div id="stage"></div>
+    <pre id="result">PENDING</pre>
+    <script>
+      // 任何脚本级错误都要**可见**（否则 --dump-dom 只看到 PENDING，无法定位）。
+      window.addEventListener("error", function (event) {
+        var pre = document.getElementById("result");
+        if (pre) {
+          pre.textContent =
+            "MEASURE_ERROR " + (event && event.message ? event.message : String(event)) +
+            " @" + (event && event.filename ? event.filename : "?") + ":" + (event && event.lineno ? event.lineno : 0);
+        }
+      });
+      window.addEventListener("unhandledrejection", function (event) {
+        var pre = document.getElementById("result");
+        if (pre) {
+          pre.textContent = "MEASURE_REJECT " + String(event && event.reason ? event.reason : event);
+        }
+      });
+    </script>
+    <script src="build/measure.js"></script>
+  </body>
+</html>
