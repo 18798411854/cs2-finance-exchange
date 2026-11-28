@@ -69,7 +69,7 @@
 | `ModDiagnostics.cs` | 诊断输出 |
 | `Models.cs` | 共享数据模型（Position/ExchangeStateData/MarketAsset 等） |
 | `MoneyChunking.cs` | 大额资金分块（防浮点/防溢出） |
-| `OptionRules.cs` | 期权：定价/买开卖平/到期交割/60 行链 |
+| `OptionRules.cs` | 期权：定价/买开卖平/到期交割/60 行链（**UI 入口暂下线**：源码、存档与快照数据保留；恢复时在 `ExchangeApp.tsx` 重新挂载 `OptionChainPanel` 并补回 `options` 页签） |
 | `PolicyImpactRules.cs` | 政策冲击 |
 | `PriceLimitRules.cs` | 涨跌幅限制（ST/主板/成长板/上市初期例外） |
 | `RiskWarningRules.cs` | 风险警示：资金流比、连续亏损、退市整理 |

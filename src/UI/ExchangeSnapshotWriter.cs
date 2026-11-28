@@ -459,8 +459,103 @@ namespace FinanceExchange
             writer.Write(snapshot.FundUnlockLevel);
             writer.PropertyName("fundPoolAvailable");
             writer.Write(snapshot.FundPoolAvailable);
+            // 城市托底基金（真实持仓）：额度 / 现金 / 计划参数 / 持仓明细。
+            // 与基金经理完全分开：这里持有的是真实股份（占可买池、参与派息与并购换股）。
+            WriteBackstop(writer, snapshot.Backstop);
             writer.TypeEnd();
             writer.TypeEnd();
+        }
+
+        /// <summary>
+        /// 城市托底基金快照。金额与百分比全部由 C# 算好，前端只负责展示与回填计划表单。
+        ///
+        /// 键名统一 `backstop` 前缀 + 全部登记在 tools\snapshot-ext-keys.txt：
+        /// 核心 401 键冻结，本块只走 ext。
+        /// </summary>
+        private static void WriteBackstop(IJsonWriter writer, BackstopRowView row)
+        {
+            bool hasRow = row != null;
+            writer.PropertyName("backstopEnabled");
+            writer.Write(hasRow ? row.Enabled : 0);
+            writer.PropertyName("backstopCreditLimit");
+            writer.Write(hasRow ? row.CreditLimit : 0d);
+            writer.PropertyName("backstopCash");
+            writer.Write(hasRow ? row.Cash : 0d);
+            writer.PropertyName("backstopHoldingsValue");
+            writer.Write(hasRow ? row.HoldingsValue : 0d);
+            writer.PropertyName("backstopTotalAsset");
+            writer.Write(hasRow ? row.TotalAsset : 0d);
+            writer.PropertyName("backstopTotalPnl");
+            writer.Write(hasRow ? row.TotalPnl : 0d);
+            writer.PropertyName("backstopDayPnl");
+            writer.Write(hasRow ? row.DayPnl : 0d);
+            writer.PropertyName("backstopRealizedPnl");
+            writer.Write(hasRow ? row.RealizedPnl : 0d);
+            writer.PropertyName("backstopDividendCash");
+            writer.Write(hasRow ? row.DividendCash : 0d);
+            writer.PropertyName("backstopStampDutyPaid");
+            writer.Write(hasRow ? row.StampDutyPaid : 0d);
+            writer.PropertyName("backstopBuyTriggerPercent");
+            writer.Write(hasRow ? row.BuyTriggerPercent : 0d);
+            writer.PropertyName("backstopDailyBuyBudget");
+            writer.Write(hasRow ? row.DailyBuyBudget : 0d);
+            writer.PropertyName("backstopMaxHoldingPercent");
+            writer.Write(hasRow ? row.MaxHoldingPercent : 0d);
+            writer.PropertyName("backstopTakeProfitPercent");
+            writer.Write(hasRow ? row.TakeProfitPercent : 0d);
+            writer.PropertyName("backstopDailySellBudget");
+            writer.Write(hasRow ? row.DailySellBudget : 0d);
+            writer.PropertyName("backstopHoldingCount");
+            writer.Write(hasRow ? row.HoldingCount : 0);
+            writer.PropertyName("backstopLastBuyCount");
+            writer.Write(hasRow ? row.LastBuyCount : 0);
+            writer.PropertyName("backstopLastSellCount");
+            writer.Write(hasRow ? row.LastSellCount : 0);
+            writer.PropertyName("backstopLastBuyNotional");
+            writer.Write(hasRow ? row.LastBuyNotional : 0d);
+            writer.PropertyName("backstopLastSellNotional");
+            writer.Write(hasRow ? row.LastSellNotional : 0d);
+            writer.PropertyName("backstopNotice");
+            writer.Write(hasRow && row.Notice != null ? row.Notice : string.Empty);
+            writer.PropertyName("backstopHoldings");
+            writer.ArrayBegin(hasRow && row.Holdings != null ? (uint)row.Holdings.Count : 0u);
+            if (hasRow && row.Holdings != null)
+            {
+                for (int i = 0; i < row.Holdings.Count; i++)
+                {
+                    BackstopHoldingRowView holding = row.Holdings[i];
+                    writer.TypeBegin("FinanceExchange.BackstopHoldingRow");
+                    writer.PropertyName("backstopAssetId");
+                    writer.Write(holding != null && holding.AssetId != null ? holding.AssetId : string.Empty);
+                    writer.PropertyName("backstopSymbol");
+                    writer.Write(holding != null && holding.Symbol != null ? holding.Symbol : string.Empty);
+                    writer.PropertyName("backstopName");
+                    writer.Write(holding != null && holding.Name != null ? holding.Name : string.Empty);
+                    writer.PropertyName("backstopShares");
+                    writer.Write(holding != null ? holding.Shares : 0);
+                    writer.PropertyName("backstopAvgCost");
+                    writer.Write(holding != null ? holding.AvgCost : 0d);
+                    writer.PropertyName("backstopPrice");
+                    writer.Write(holding != null ? holding.Price : 0d);
+                    writer.PropertyName("backstopMarketValue");
+                    writer.Write(holding != null ? holding.MarketValue : 0d);
+                    writer.PropertyName("backstopPnl");
+                    writer.Write(holding != null ? holding.Pnl : 0d);
+                    writer.PropertyName("backstopPnlPercent");
+                    writer.Write(holding != null ? holding.PnlPercent : 0d);
+                    writer.PropertyName("backstopHeldPercent");
+                    writer.Write(holding != null ? holding.HeldPercent : 0d);
+                    writer.PropertyName("backstopWeightPercent");
+                    writer.Write(holding != null ? holding.WeightPercent : 0d);
+                    writer.PropertyName("backstopFirstBuyDay");
+                    writer.Write(holding != null ? holding.FirstBuyDay : -1);
+                    writer.PropertyName("backstopLastTradeDay");
+                    writer.Write(holding != null ? holding.LastTradeDay : -1);
+                    writer.TypeEnd();
+                }
+            }
+
+            writer.ArrayEnd();
         }
 
         /// <summary>

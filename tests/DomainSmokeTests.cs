@@ -422,6 +422,13 @@ internal static class DomainSmokeTests
         if (FundIntegrationProbe.Fail > 0) { Console.WriteLine("[fund integration FAIL] " + FundIntegrationProbe.Fail); Environment.Exit(1); }
         s_Passed += FundIntegrationProbe.Pass;
         Console.WriteLine("Fund integration probe passed: " + FundIntegrationProbe.Pass);
+
+        // ===== 城市托底基金（真实持仓）=====
+        // 默认未启用不交易；启用后真实买入 / 占用可买池 / 派息 / 止盈 / 存档往返（见 tests\BackstopProbe.cs）。
+        BackstopProbe.Run();
+        if (BackstopProbe.Fail > 0) { Console.WriteLine("[backstop FAIL] " + BackstopProbe.Fail); Environment.Exit(1); }
+        s_Passed += BackstopProbe.Pass;
+        Console.WriteLine("Backstop probe passed: " + BackstopProbe.Pass);
     }
 
     /// <summary>

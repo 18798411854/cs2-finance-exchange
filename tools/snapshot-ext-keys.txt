@@ -259,6 +259,46 @@ dipPlanConstituentCount
 dipPlanLastBoughtCount
 dipPlanLastSpent
 
+# --- 城市托底基金（真实持仓，2026-11-29）：22 top-level + 1 array + 13 per-row keys ---
+# 与基金经理模拟仓分开：该基金真实买入股票（占用总股本可买池、参与派息与并购换股）。
+# cap: 持仓明细按市值降序最多 40 行（BackstopFundRules.kMaxSnapshotHoldings），
+#      与 holdingCount 配套下发，前端据此提示"仅显示前 40"。
+backstopEnabled
+backstopCreditLimit
+backstopCash
+backstopHoldingsValue
+backstopTotalAsset
+backstopTotalPnl
+backstopDayPnl
+backstopRealizedPnl
+backstopDividendCash
+backstopStampDutyPaid
+backstopBuyTriggerPercent
+backstopDailyBuyBudget
+backstopMaxHoldingPercent
+backstopTakeProfitPercent
+backstopDailySellBudget
+backstopHoldingCount
+backstopLastBuyCount
+backstopLastSellCount
+backstopLastBuyNotional
+backstopLastSellNotional
+backstopNotice
+backstopHoldings
+backstopAssetId
+backstopSymbol
+backstopName
+backstopShares
+backstopAvgCost
+backstopPrice
+backstopMarketValue
+backstopPnl
+backstopPnlPercent
+backstopHeldPercent
+backstopWeightPercent
+backstopFirstBuyDay
+backstopLastTradeDay
+
 
 # --- 玩法 E 可转债 (T-20261106-005, 2026-11-06) ---
 # cap: kMaxRows=20 —— 口径是「按标的各一张」，20 条覆盖全部可交易标的仍有富余。

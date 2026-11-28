@@ -1715,6 +1715,12 @@ public sealed class ExchangeSnapshot
         /// <summary>市民资金池是否启用（0/1）；未启用时外部申购/赎回与盈亏对冲暂停。</summary>
         public int FundPoolAvailable;
 
+        /// <summary>
+        /// **城市托底基金**：真实持有股票、按日自动买卖，走 ext.backstop* 下发。
+        /// 老快照缺失 ⇒ undefined ⇒ 前端空态引导。
+        /// </summary>
+        public BackstopRowView Backstop;
+
         /// <summary>冻结合计 / 中签合计 / 在途笔数（wb 契约 totals 三键）。</summary>
         public double IpoFrozenTotal;
         public int IpoAllottedTotal;
@@ -2936,6 +2942,12 @@ public sealed class ExchangeSnapshot
         /// 旧档缺失 ⇒ <c>null</c> ⇒ 读档回落空列表（**不升 schema**，与 Merger / DirectorSeats 同口径）。
         /// </summary>
         public List<FundState> Funds;
+
+        /// <summary>
+        /// 城市托底基金（真实持仓）：额度 / 现金 / 计划参数 / 持仓明细。
+        /// 旧档缺失 ⇒ <c>null</c> ⇒ 读档按默认状态初始化（**不升 schema**，与 Funds 同口径）。
+        /// </summary>
+        public BackstopFundState Backstop;
 
 
         // ===== 大盘指数（契约 §三十七 v1.0）=====

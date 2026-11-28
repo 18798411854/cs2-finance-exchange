@@ -1250,6 +1250,73 @@ export interface ExchangeSnapshotExt {
   fundUnlockLevel?: number;
   /** 市民资金池是否启用（0/1）；未启用时外部申购/赎回与盈亏对冲暂停。 */
   fundPoolAvailable?: number;
+
+  // ===== 城市托底基金（真实持仓，2026-11-29）=====
+  // 与基金经理的模拟现金仓完全分开：这里持有真实股份，已占用总股本可买池。
+  // 金额 / 百分比全部由 C# BackstopFundRules 算好，前端只展示与回填计划表单。
+  /** 自动托底是否启用（0/1）。默认 0：额度已就位，需玩家保存计划并启用。 */
+  backstopEnabled?: number;
+  /** 托底额度（默认 1 万亿）。 */
+  backstopCreditLimit?: number;
+  /** 尚未买入的可用资金。 */
+  backstopCash?: number;
+  /** 当前持仓市值。 */
+  backstopHoldingsValue?: number;
+  /** 基金总资产 = 现金 + 持仓市值。 */
+  backstopTotalAsset?: number;
+  /** 累计盈亏 = 总资产 − 初始额度。 */
+  backstopTotalPnl?: number;
+  /** 当日盈亏（按日结时的总资产差）。 */
+  backstopDayPnl?: number;
+  /** 已实现盈亏（卖出 / 退市清算 / 并购折现累计）。 */
+  backstopRealizedPnl?: number;
+  /** 累计股息收入（真实持仓参与派息）。 */
+  backstopDividendCash?: number;
+  /** 累计印花税支出。 */
+  backstopStampDutyPaid?: number;
+  /** 触发买入的日内跌幅（%，相对昨收）。 */
+  backstopBuyTriggerPercent?: number;
+  /** 单日买入预算。 */
+  backstopDailyBuyBudget?: number;
+  /** 单只持仓上限（占总股本 %）。 */
+  backstopMaxHoldingPercent?: number;
+  /** 止盈线（%）。 */
+  backstopTakeProfitPercent?: number;
+  /** 单日卖出预算。 */
+  backstopDailySellBudget?: number;
+  /** 当前持仓只数（明细最多下发 40 行）。 */
+  backstopHoldingCount?: number;
+  /** 最近一次日结买入只数。 */
+  backstopLastBuyCount?: number;
+  /** 最近一次日结卖出只数。 */
+  backstopLastSellCount?: number;
+  /** 最近一次日结买入金额。 */
+  backstopLastBuyNotional?: number;
+  /** 最近一次日结卖出金额。 */
+  backstopLastSellNotional?: number;
+  /** 最近一次日结状态提示。 */
+  backstopNotice?: string;
+  /** 持仓明细：按市值降序，最多 40 行。 */
+  backstopHoldings?: BackstopHoldingRowView[];
+}
+
+/** 城市托底基金的一笔真实持仓（`ext.backstopHoldings` 数组元素）。 */
+export interface BackstopHoldingRowView {
+  backstopAssetId: string;
+  backstopSymbol: string;
+  backstopName: string;
+  backstopShares: number;
+  backstopAvgCost: number;
+  backstopPrice: number;
+  backstopMarketValue: number;
+  backstopPnl: number;
+  backstopPnlPercent: number;
+  /** 该标的占总股本的比例（%）。 */
+  backstopHeldPercent: number;
+  /** 该标的占托底基金持仓市值的比例（%）。 */
+  backstopWeightPercent: number;
+  backstopFirstBuyDay: number;
+  backstopLastTradeDay: number;
 }
 
 /** 一个仓位的两融状态（`ext.positionFinance` 数组元素）。 */

@@ -2,7 +2,7 @@
     "id":  "FinanceExchange",
     "displayName":  "天际线金融交易所 / Skyline Financial Exchange",
     "author":  "大a掌舵人",
-    "version":  "0.8.1",
+    "version":  "0.8.2",
     "description":  "Recreates the Cities: Skylines 1 stock market: 14 listed assets, 5 futures, candlestick charts, market impact, exchange progression, regulation, policies and inflation control.",
     "isCodeMod":  true,
     "dependencies":  [

@@ -23,7 +23,19 @@ namespace FinanceExchange.Domain
 
         private static readonly object s_Lock = new object();
         private static MarketEngine s_Market = CreateMarketEngine();
-        private static TradingEngine s_Trading = new TradingEngine(0d);
+        private static TradingEngine s_Trading = CreateTradingEngine(0d);
+
+        /// <summary>
+        /// 创建玩家交易引擎，并把「托底基金真实持仓」接到撮合层的共享可买池扣减上。
+        /// 引擎被重建的三处（静态初始化 / 读档 / 重置）都必须走本方法，否则托底基金
+        /// 买走的股份会从可买池里消失一段时间，玩家又能再买一遍（总股本被超卖）。
+        /// </summary>
+        private static TradingEngine CreateTradingEngine(double startingCapital)
+        {
+            TradingEngine engine = new TradingEngine(startingCapital);
+            engine.ExternalHeldSharesProvider = BackstopHeldSharesOf;
+            return engine;
+        }
 
         /// <summary>
         /// 创建行情引擎，并把「玩家多头持仓查询」接上去（**总股本硬约束**的共享可买池）。
@@ -40,15 +52,42 @@ namespace FinanceExchange.Domain
             return market;
         }
 
-        /// <summary>某标的的玩家**多头**持仓（股）= 共享可买池里"玩家已占用"的那一项。</summary>
+        /// <summary>
+        /// 共享可买池里"非市民已占用"的股数 = 玩家多头持仓 + 城市托底基金真实持仓。
+        ///
+        /// 为什么把托底基金并进来：总股本只有那么多，托底基金买走的股份必须同时从
+        /// ① 玩家可买量、② 市民目标持仓上限中扣掉；否则同一批股份会被三方重复分配。
+        /// 名字沿用 `PlayerHeldSharesProvider`（MarketEngine 的既有契约），但语义是
+        /// "除市民之外已被占用的股本"。
+        /// </summary>
         private static double PlayerHeldSharesOf(string assetId)
         {
-            if (s_Trading == null)
+            double player = s_Trading == null
+                ? 0d
+                : ShareSupplyRules.PlayerHeldShares(s_Trading.Positions, assetId);
+            return player + BackstopHeldSharesOf(assetId);
+        }
+
+        /// <summary>城市托底基金在某标的上的真实多头持仓（股）。</summary>
+        private static double BackstopHeldSharesOf(string assetId)
+        {
+            BackstopFundState fund = s_Backstop;
+            if (fund == null || fund.Holdings == null || string.IsNullOrEmpty(assetId))
             {
                 return 0d;
             }
 
-            return ShareSupplyRules.PlayerHeldShares(s_Trading.Positions, assetId);
+            for (int i = 0; i < fund.Holdings.Count; i++)
+            {
+                BackstopHoldingState holding = fund.Holdings[i];
+                if (holding != null
+                    && string.Equals(holding.AssetId, assetId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return holding.Shares > 0 ? holding.Shares : 0d;
+                }
+            }
+
+            return 0d;
         }
         private static CityMetrics s_Metrics = new CityMetrics();
         private static string s_CityName = "New City";
@@ -258,7 +297,7 @@ namespace FinanceExchange.Domain
 
                 if (s_Trading.Account.StartingCapital <= 0d)
                 {
-                    s_Trading = new TradingEngine(startingCapital);
+                    s_Trading = CreateTradingEngine(startingCapital);
                 }
 
                 s_Revision += 1;
@@ -553,6 +592,9 @@ namespace FinanceExchange.Domain
             SettleDividends(metrics.DayIndex);
             // 基金经理（轻量版）：排在分红之后 —— 净值要用当日已落定的价格与股息率。
             SettleFunds(metrics.DayIndex);
+            // 城市托底基金（真实持仓）：排在分红之后 —— 今日新买入不参与当日派息；
+            // 排在并购套利之前 —— 托底买入会真实推高价格，让随后的套利定价基于真实成交。
+            SettleBackstop(metrics.DayIndex);
 
             // 并购套利（第二批 ⑦ 经济侧）：要约期内把价格往套利报价上拉，到期按稳定哈希结算。
             SettleMergerArbitrage(metrics.DayIndex);
@@ -2503,6 +2545,12 @@ namespace FinanceExchange.Domain
         /// <summary>基金经理（轻量版）：只持现金的模拟基金（最多 3 只），随存档走。</summary>
         private static List<FundState> s_Funds = new List<FundState>();
 
+        /// <summary>
+        /// 城市托底基金（真实持仓版）：默认 1 万亿专项额度，启用计划后按日自动买卖。
+        /// 与 s_Funds 分开存放：托底基金不吃管理费、不分份额、不参与业绩报酬，盈亏全部留在基金自身。
+        /// </summary>
+        private static BackstopFundState s_Backstop = BackstopFundRules.CreateDefault(-1);
+
         /// <summary>最近派息记录（旧 → 新，最多 8 条）。</summary>
         public static List<DividendRecord> ReadDividendRecords()
         {
@@ -2575,9 +2623,12 @@ namespace FinanceExchange.Domain
 
                 double playerShares = ShareSupplyRules.PlayerHeldShares(s_Trading.Positions, asset.Id);
                 double citizenShares = asset.CitizenHeldShares > 0d ? asset.CitizenHeldShares : 0d;
+                // 托底基金持有的是真实股份：除权价跌多少，股息就必须补多少，否则基金价值凭空蒸发。
+                double fundShares = BackstopHeldSharesOf(asset.Id);
                 double playerCash = DividendRules.CashFor(playerShares, perShare);
                 double citizenCash = DividendRules.CashFor(citizenShares, perShare);
-                if (playerCash <= 0d && citizenCash <= 0d)
+                double fundCash = DividendRules.CashFor(fundShares, perShare);
+                if (playerCash <= 0d && citizenCash <= 0d && fundCash <= 0d)
                 {
                     continue;
                 }
@@ -2603,6 +2654,14 @@ namespace FinanceExchange.Domain
                     s_Market.QueueCitizenDividend(citizenCash);
                 }
 
+                if (fundCash > 0d)
+                {
+                    // 托底基金现金独立于玩家 / 市民 / 模拟基金，直接回到基金可用额度。
+                    BackstopFundState backstop = EnsureBackstopLocked(dayIndex);
+                    backstop.Cash += fundCash;
+                    backstop.DividendCash += fundCash;
+                }
+
                 entry.LastPaidDay = dayIndex;
 
                 DividendRecord record = new DividendRecord();
@@ -2622,8 +2681,8 @@ namespace FinanceExchange.Domain
                 }
 
                 ModDiagnostics.Info(string.Format(
-                    "Dividend paid {0}: {1:0.00}/share price {2:0.###}->{3:0.###} player={4:0.00} citizens={5:0.00}",
-                    asset.Symbol, perShare, priceBefore, priceAfter, playerCash, citizenCash));
+                    "Dividend paid {0}: {1:0.00}/share price {2:0.###}->{3:0.###} player={4:0.00} citizens={5:0.00} backstop={6:0.00}",
+                    asset.Symbol, perShare, priceBefore, priceAfter, playerCash, citizenCash, fundCash));
             }
         }
 
@@ -4227,6 +4286,803 @@ namespace FinanceExchange.Domain
             }
 
             s_Revision += 1;
+        }
+
+        // =====================================================================
+        // 城市托底基金（真实持仓）
+        //
+        // 与上面的模拟基金经理完全独立：
+        //   · 有真实 BackstopHoldingState（股数 / 均价），占用总股本可买池；
+        //   · 买入 / 卖出走真实行情（ApplyOrderImpact + BestAsk/BestBid），不是账面净值；
+        //   · 资金是城市专项额度，不经过玩家钱包 / 市民三桶 / 模拟基金现金；
+        //   · 派息、并购换股、退市清算必须与玩家持仓同口径处理，否则价值会凭空蒸发。
+        // =====================================================================
+
+        /// <summary>读取 / 初始化托底基金状态。调用方必须已持有 s_Lock。</summary>
+        private static BackstopFundState EnsureBackstopLocked(int dayIndex)
+        {
+            if (s_Backstop == null)
+            {
+                s_Backstop = BackstopFundRules.CreateDefault(dayIndex);
+            }
+
+            BackstopFundRules.Normalize(s_Backstop);
+            if (s_Backstop.CreatedDay < 0)
+            {
+                s_Backstop.CreatedDay = dayIndex;
+            }
+
+            return s_Backstop;
+        }
+
+        /// <summary>
+        /// 玩家制定 / 修改托底计划。只改参数，不立即下单：真正的买卖在下一游戏日日结由
+        /// <see cref="SettleBackstop"/> 执行，避免"点保存瞬间砸出一笔巨单"。
+        /// </summary>
+        public static bool SetBackstopPlan(
+            bool enabled,
+            double triggerPercent,
+            double dailyBuyBudget,
+            double maxHoldingPercent,
+            double takeProfitPercent,
+            double dailySellBudget,
+            out string message)
+        {
+            lock (s_Lock)
+            {
+                if (double.IsNaN(triggerPercent) || double.IsInfinity(triggerPercent)
+                    || double.IsNaN(dailyBuyBudget) || double.IsInfinity(dailyBuyBudget)
+                    || double.IsNaN(maxHoldingPercent) || double.IsInfinity(maxHoldingPercent)
+                    || double.IsNaN(takeProfitPercent) || double.IsInfinity(takeProfitPercent)
+                    || double.IsNaN(dailySellBudget) || double.IsInfinity(dailySellBudget))
+                {
+                    message = "托底计划参数非法。";
+                    return false;
+                }
+
+                if (triggerPercent < BackstopFundRules.kMinTriggerPercent
+                    || triggerPercent > BackstopFundRules.kMaxTriggerPercent)
+                {
+                    message = "触发跌幅需在 "
+                        + BackstopFundRules.kMinTriggerPercent.ToString("0.##") + "% ~ "
+                        + BackstopFundRules.kMaxTriggerPercent.ToString("0.##") + "% 之间。";
+                    return false;
+                }
+
+                if (dailyBuyBudget < BackstopFundRules.kMinDailyBuyBudget
+                    || dailyBuyBudget > BackstopFundRules.kMaxDailyBuyBudget)
+                {
+                    message = "单日买入预算超出允许范围。";
+                    return false;
+                }
+
+                if (maxHoldingPercent < BackstopFundRules.kMinMaxHoldingPercent
+                    || maxHoldingPercent > BackstopFundRules.kMaxMaxHoldingPercent)
+                {
+                    message = "单只持仓上限需在 "
+                        + BackstopFundRules.kMinMaxHoldingPercent.ToString("0.##") + "% ~ "
+                        + BackstopFundRules.kMaxMaxHoldingPercent.ToString("0.##") + "% 之间。";
+                    return false;
+                }
+
+                if (takeProfitPercent < BackstopFundRules.kMinTakeProfitPercent
+                    || takeProfitPercent > BackstopFundRules.kMaxTakeProfitPercent)
+                {
+                    message = "止盈线需在 "
+                        + BackstopFundRules.kMinTakeProfitPercent.ToString("0.##") + "% ~ "
+                        + BackstopFundRules.kMaxTakeProfitPercent.ToString("0.##") + "% 之间。";
+                    return false;
+                }
+
+                if (dailySellBudget < BackstopFundRules.kMinDailySellBudget
+                    || dailySellBudget > BackstopFundRules.kMaxDailySellBudget)
+                {
+                    message = "单日卖出预算超出允许范围。";
+                    return false;
+                }
+
+                BackstopFundState fund = EnsureBackstopLocked(s_Market == null ? -1 : s_Market.DayIndex);
+                fund.Enabled = enabled;
+                fund.BuyTriggerPercent = triggerPercent;
+                fund.DailyBuyBudget = dailyBuyBudget;
+                fund.MaxHoldingPercent = maxHoldingPercent;
+                fund.TakeProfitPercent = takeProfitPercent;
+                fund.DailySellBudget = dailySellBudget;
+                fund.Notice = enabled
+                    ? "托底计划已启用，将于下一游戏日日结自动执行买入 / 止盈卖出。"
+                    : "自动托底已暂停；已有持仓继续保留并按市价计值。";
+                s_Revision += 1;
+                message = fund.Notice;
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// 每日结算：退市清算 → 止盈卖出 → 跌幅托底买入 → 重新计值。
+        /// 幂等标记 LastSettledDay 与基金经理同口径，重复调用不会重复下单。
+        /// </summary>
+        private static void SettleBackstop(int dayIndex)
+        {
+            BackstopFundState fund = EnsureBackstopLocked(dayIndex);
+            if (fund.LastSettledDay == dayIndex)
+            {
+                return;
+            }
+
+            bool hadHoldings = fund.Holdings != null && fund.Holdings.Count > 0;
+            fund.LastSettledDay = dayIndex;
+            fund.LastBuyCount = 0;
+            fund.LastSellCount = 0;
+            fund.LastBuyNotional = 0d;
+            fund.LastSellNotional = 0d;
+
+            BackstopForceExitInvalidHoldingsLocked(fund, dayIndex);
+
+            // 同一天已经止盈卖出的标的今天不再回补：否则"翻红止盈 → 回撤仍达阈值 → 又买回来"
+            // 会在一天内自相矛盾地高卖低买，既不合政策口径，也会让换手与税费失真。
+            List<string> soldToday = new List<string>();
+            if (fund.Enabled)
+            {
+                BackstopSellLocked(fund, dayIndex, soldToday);
+                BackstopBuyLocked(fund, dayIndex, soldToday);
+            }
+
+            BackstopUpdateValuationLocked(fund);
+
+            if (fund.LastBuyCount > 0 || fund.LastSellCount > 0)
+            {
+                fund.Notice = "自动托底完成：买入 "
+                    + fund.LastBuyCount + " 只 / " + FormatMoneyShort(fund.LastBuyNotional)
+                    + "，卖出 " + fund.LastSellCount + " 只 / " + FormatMoneyShort(fund.LastSellNotional) + "。";
+                s_Market.RefreshMarketIndex();
+            }
+            else if (fund.Enabled)
+            {
+                fund.Notice = "今日未触发托底条件（跌幅未达 "
+                    + fund.BuyTriggerPercent.ToString("0.##") + "% 或无可买额度）。";
+            }
+
+            // 未启用且空仓 ⇒ 不制造无意义的界面刷新（既有玩法 / 域测试的快照节奏保持原样）；
+            // 一旦启用或持有真实股份，就必须每日刷新（价格变了，持仓市值与盈亏要跟着变）。
+            if (fund.Enabled || hadHoldings
+                || (fund.Holdings != null && fund.Holdings.Count > 0))
+            {
+                s_Revision += 1;
+            }
+        }
+
+        /// <summary>
+        /// 退市 / 标的消失的兜底清算：托底基金不允许出现"永远悬空、无法卖出"的持仓。
+        /// 并购退市在 ApproveMerger 里已经换成收购方股份，走到这里的是风险退市等路径。
+        /// </summary>
+        private static void BackstopForceExitInvalidHoldingsLocked(BackstopFundState fund, int dayIndex)
+        {
+            if (fund.Holdings == null || fund.Holdings.Count == 0)
+            {
+                return;
+            }
+
+            for (int i = fund.Holdings.Count - 1; i >= 0; i--)
+            {
+                BackstopHoldingState holding = fund.Holdings[i];
+                if (holding == null)
+                {
+                    fund.Holdings.RemoveAt(i);
+                    continue;
+                }
+
+                MarketAsset asset = s_Market == null ? null : s_Market.FindAsset(holding.AssetId);
+                if (asset == null)
+                {
+                    // 标的已从行情表消失：按 0 清算，避免持仓永久占着额度。
+                    double cost = holding.AvgCost * holding.Shares;
+                    fund.RealizedPnl -= cost;
+                    fund.Holdings.RemoveAt(i);
+                    fund.LastSellCount += 1;
+                    fund.TotalSellCount += 1;
+                    continue;
+                }
+
+                if (!asset.Delisted && asset.RiskState != RiskWarningState.Delisted)
+                {
+                    continue;
+                }
+
+                double price = asset.Price > 0d ? asset.Price : 0d;
+                double proceeds = price * holding.Shares;
+                double costBasis = holding.AvgCost * holding.Shares;
+                fund.Cash += proceeds;
+                fund.RealizedPnl += proceeds - costBasis;
+                fund.LastSellCount += 1;
+                fund.LastSellNotional += proceeds;
+                fund.TotalSellCount += 1;
+                fund.LastTradeDay = dayIndex;
+                fund.Holdings.RemoveAt(i);
+                fund.Notice = "退市清算：" + (asset.Symbol ?? string.Empty)
+                    + " 持仓按最后价 " + price.ToString("0.##") + " 清出。";
+            }
+        }
+
+        /// <summary>达到止盈线后分批卖出；单日预算与单只深度双重约束。</summary>
+        private static void BackstopSellLocked(BackstopFundState fund, int dayIndex, List<string> soldToday)
+        {
+            if (!(fund.DailySellBudget > 0d) || !(fund.Cash >= 0d) || fund.Holdings == null)
+            {
+                return;
+            }
+
+            List<BackstopHoldingState> candidates = new List<BackstopHoldingState>();
+            for (int i = 0; i < fund.Holdings.Count; i++)
+            {
+                BackstopHoldingState holding = fund.Holdings[i];
+                if (holding == null || holding.Shares <= 0)
+                {
+                    continue;
+                }
+
+                MarketAsset asset = s_Market == null ? null : s_Market.FindAsset(holding.AssetId);
+                if (asset == null || asset.Delisted || asset.Suspended || asset.Price <= 0d)
+                {
+                    continue;
+                }
+
+                double bid = asset.BestBid > 0d ? asset.BestBid : asset.Price;
+                if (bid >= holding.AvgCost * (1d + fund.TakeProfitPercent / 100d))
+                {
+                    candidates.Add(holding);
+                }
+            }
+
+            if (candidates.Count == 0)
+            {
+                return;
+            }
+
+            double perStockBudget = fund.DailySellBudget / candidates.Count;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                BackstopHoldingState holding = candidates[i];
+                MarketAsset asset = s_Market.FindAsset(holding.AssetId);
+                if (asset == null || holding.Shares <= 0)
+                {
+                    continue;
+                }
+
+                double quote = asset.BestBid > 0d ? asset.BestBid : asset.Price;
+                if (!(quote > 0d))
+                {
+                    continue;
+                }
+
+                double budget = Math.Min(perStockBudget, BackstopFundRules.DailyNotionalCap(
+                    asset.EffectiveDepth, asset.MarketCap));
+                int quantity = BackstopFundRules.SellQuantity(holding.Shares, budget, quote);
+                quantity = Math.Min(quantity, holding.Shares);
+                if (quantity <= 0)
+                {
+                    continue;
+                }
+
+                double impactNotional = quote * quantity;
+                s_Market.ApplyOrderImpact(asset, -impactNotional);
+                double execPrice = asset.BestBid > 0d ? asset.BestBid : asset.Price;
+                double proceeds = execPrice * quantity;
+                double stampDuty = proceeds * Math.Max(0d, s_StampDutyPercent) / 100d;
+                double netProceeds = proceeds - stampDuty;
+                if (netProceeds < 0d)
+                {
+                    netProceeds = 0d;
+                }
+
+                fund.Cash += netProceeds;
+                fund.StampDutyPaid += stampDuty;
+                fund.RealizedPnl += netProceeds - holding.AvgCost * quantity;
+                fund.LastSellCount += 1;
+                fund.LastSellNotional += netProceeds;
+                fund.TotalSellCount += 1;
+                fund.LastTradeDay = dayIndex;
+
+                holding.Shares -= quantity;
+                holding.LastTradeDay = dayIndex;
+                if (soldToday != null)
+                {
+                    soldToday.Add(holding.AssetId);
+                }
+
+                if (holding.Shares <= 0)
+                {
+                    fund.Holdings.Remove(holding);
+                }
+            }
+        }
+
+        /// <summary>按跌幅触发托底买入：优先接跌幅最大的标的，单只受持仓上限 / 可买池 / 深度约束。</summary>
+        private static void BackstopBuyLocked(BackstopFundState fund, int dayIndex, List<string> soldToday)
+        {
+            if (!(fund.Cash > 0d) || !(fund.DailyBuyBudget > 0d) || s_Market == null || s_Market.Assets == null)
+            {
+                return;
+            }
+
+            List<MarketAsset> candidates = new List<MarketAsset>();
+            for (int i = 0; i < s_Market.Assets.Count; i++)
+            {
+                MarketAsset asset = s_Market.Assets[i];
+                if (!IsBackstopBuyEligible(asset, fund.BuyTriggerPercent))
+                {
+                    continue;
+                }
+
+                if (soldToday != null && ContainsAssetId(soldToday, asset.Id))
+                {
+                    continue;
+                }
+
+                candidates.Add(asset);
+            }
+
+            if (candidates.Count == 0)
+            {
+                return;
+            }
+
+            candidates.Sort(delegate(MarketAsset a, MarketAsset b)
+            {
+                double dropA = BackstopFundRules.DropPercent(a.Price, BackstopReferenceHigh(a));
+                double dropB = BackstopFundRules.DropPercent(b.Price, BackstopReferenceHigh(b));
+                int cmp = dropB.CompareTo(dropA);
+                return cmp != 0 ? cmp : string.CompareOrdinal(a.Symbol, b.Symbol);
+            });
+
+            double perStockBudget = fund.DailyBuyBudget / candidates.Count;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                if (!(fund.Cash > 0d))
+                {
+                    break;
+                }
+
+                MarketAsset asset = candidates[i];
+                double fundHeld = BackstopHeldSharesOf(asset.Id);
+                double playerHeld = s_Trading == null
+                    ? 0d
+                    : ShareSupplyRules.PlayerHeldShares(s_Trading.Positions, asset.Id);
+                // 基金自己已持有的股份也占池子：把 fundHeld 一起传进"已占用"侧，
+                // 否则每次加仓都会把自己的持仓再算成可买量。
+                ShareSupplyView supply = ShareSupplyRules.Compute(asset, playerHeld + fundHeld);
+                int available = supply.AvailableWholeShares;
+                if (available <= 0)
+                {
+                    continue;
+                }
+
+                double capByPercent = Math.Floor(asset.Shares * fund.MaxHoldingPercent / 100d) - fundHeld;
+                int maxShares = available;
+                if (capByPercent < maxShares)
+                {
+                    maxShares = capByPercent > 0d ? (int)Math.Floor(capByPercent) : 0;
+                }
+
+                if (maxShares <= 0)
+                {
+                    continue;
+                }
+
+                double quote = asset.BestAsk > 0d ? asset.BestAsk : asset.Price;
+                if (!(quote > 0d))
+                {
+                    continue;
+                }
+
+                // 留 1% 缓冲吸收买入冲击（深度上限把冲击压在 ~0.85%），保证成交后不越过单只日预算。
+                double budget = Math.Min(perStockBudget, fund.Cash) * 0.99d;
+                budget = Math.Min(budget, BackstopFundRules.DailyNotionalCap(
+                    asset.EffectiveDepth, asset.MarketCap));
+                int lot = BoardAccessRules.MinBuyShares(asset.Board);
+                int quantity = BackstopFundRules.BuyQuantity(budget, quote, lot, maxShares);
+                if (quantity <= 0)
+                {
+                    continue;
+                }
+
+                double impactNotional = quote * quantity;
+                s_Market.ApplyOrderImpact(asset, impactNotional);
+                double execPrice = asset.BestAsk > 0d ? asset.BestAsk : asset.Price;
+                double cost = execPrice * quantity;
+                double stampDuty = cost * Math.Max(0d, s_StampDutyPercent) / 100d;
+                if (cost + stampDuty > fund.Cash + 0.0001d
+                    || cost + stampDuty > perStockBudget + 0.0001d)
+                {
+                    // 冲击把价格推高后越过现金 / 单只日预算：撤回冲击，今天不买这一只。
+                    s_Market.ReverseOrderImpact(asset, impactNotional);
+                    continue;
+                }
+
+                fund.Cash -= cost + stampDuty;
+                fund.StampDutyPaid += stampDuty;
+                BackstopAddHoldingLocked(fund, asset, quantity, execPrice, dayIndex);
+                fund.LastBuyCount += 1;
+                fund.LastBuyNotional += cost + stampDuty;
+                fund.TotalBuyCount += 1;
+                fund.LastTradeDay = dayIndex;
+            }
+        }
+
+        /// <summary>
+        /// 托底买入的参照价：**近 20 个完整交易日的最高收盘**。
+        ///
+        /// 为什么不用 <see cref="MarketAsset.PreviousClose"/>：
+        /// 行情引擎在每个新游戏日的**第一拍**就把 PreviousClose 重定基到现价（涨跌停基准），
+        /// 而 `SettleExchangeDaily` 恰好排在那一拍之后 —— 此时 Price ≈ PreviousClose，
+        /// 用 PreviousClose 算跌幅会永远是 0，托底永远不触发。日线蜡烛则保留"昨日收盘"，
+        /// 且第一拍结算时今日蜡烛刚生成、不会污染 20 日高点，因此用它做回撤基准。
+        /// </summary>
+        private static double BackstopReferenceHigh(MarketAsset asset)
+        {
+            if (asset == null)
+            {
+                return 0d;
+            }
+
+            double todayStart = (s_Market == null ? 0d : s_Market.DayIndex * 1440d);
+            double reference = 0d;
+            int scanned = 0;
+            if (asset.DailyCandles != null && asset.DailyCandles.Count > 0)
+            {
+                for (int i = asset.DailyCandles.Count - 1; i >= 0 && scanned < 20; i--)
+                {
+                    Candle candle = asset.DailyCandles[i];
+                    if (candle == null || candle.Time >= todayStart - 0.5d)
+                    {
+                        // 今日正在形成的蜡烛不是"历史高点"，跳过。
+                        continue;
+                    }
+
+                    if (candle.Close > reference)
+                    {
+                        reference = candle.Close;
+                    }
+
+                    scanned++;
+                }
+            }
+
+            if (reference > 0d)
+            {
+                return reference;
+            }
+
+            if (asset.PreviousClose > 0d)
+            {
+                return asset.PreviousClose;
+            }
+
+            return asset.Price > 0d ? asset.Price : 0d;
+        }
+
+        private static bool ContainsAssetId(List<string> assetIds, string assetId)
+        {
+            if (assetIds == null || assetIds.Count == 0 || string.IsNullOrEmpty(assetId))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < assetIds.Count; i++)
+            {
+                if (string.Equals(assetIds[i], assetId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsBackstopBuyEligible(MarketAsset asset, double triggerPercent)
+        {
+            if (asset == null || asset.Kind != AssetKind.Stock || asset.Delisted || asset.Suspended)
+            {
+                return false;
+            }
+
+            if (asset.Price <= 0d || asset.Shares <= 0d)
+            {
+                return false;
+            }
+
+            // 托底只买正常交易标的：ST / *ST / 整理期 / 退市都不接（风险不可用额度兜）。
+            if (asset.RiskState != RiskWarningState.Normal)
+            {
+                return false;
+            }
+
+            double reference = BackstopReferenceHigh(asset);
+            if (!(reference > 0d))
+            {
+                return false;
+            }
+
+            return BackstopFundRules.DropPercent(asset.Price, reference) + 0.000001d
+                >= triggerPercent;
+        }
+
+        private static void BackstopAddHoldingLocked(
+            BackstopFundState fund,
+            MarketAsset asset,
+            int quantity,
+            double price,
+            int dayIndex)
+        {
+            if (fund == null || asset == null || quantity <= 0 || !(price > 0d))
+            {
+                return;
+            }
+
+            BackstopHoldingState holding = BackstopFundRules.FindHolding(fund, asset.Id);
+            if (holding == null)
+            {
+                holding = new BackstopHoldingState();
+                holding.AssetId = asset.Id;
+                holding.Symbol = asset.Symbol;
+                holding.Shares = quantity;
+                holding.AvgCost = price;
+                holding.FirstBuyDay = dayIndex;
+                holding.LastTradeDay = dayIndex;
+                fund.Holdings.Add(holding);
+                return;
+            }
+
+            double oldCost = holding.AvgCost * holding.Shares;
+            holding.Shares += quantity;
+            holding.AvgCost = (oldCost + price * quantity) / holding.Shares;
+            holding.Symbol = asset.Symbol;
+            holding.LastTradeDay = dayIndex;
+        }
+
+        private static void BackstopUpdateValuationLocked(BackstopFundState fund)
+        {
+            if (fund == null)
+            {
+                return;
+            }
+
+            double holdingsValue = 0d;
+            if (fund.Holdings != null)
+            {
+                for (int i = 0; i < fund.Holdings.Count; i++)
+                {
+                    BackstopHoldingState holding = fund.Holdings[i];
+                    if (holding == null)
+                    {
+                        continue;
+                    }
+
+                    MarketAsset asset = s_Market == null ? null : s_Market.FindAsset(holding.AssetId);
+                    double price = asset != null && asset.Price > 0d ? asset.Price : 0d;
+                    holdingsValue += price * holding.Shares;
+                }
+            }
+
+            double totalAsset = fund.Cash + holdingsValue;
+            double previous = fund.LastTotalAsset;
+            if (!(previous > 0d) || double.IsNaN(previous) || double.IsInfinity(previous))
+            {
+                previous = totalAsset;
+            }
+
+            fund.HoldingsValue = holdingsValue;
+            fund.TotalAsset = totalAsset;
+            fund.DayPnl = totalAsset - previous;
+            fund.TotalPnl = totalAsset - fund.CreditLimit;
+            fund.LastTotalAsset = totalAsset;
+        }
+
+        /// <summary>并购批准时把托底基金持有的被收购方股份换成收购方股份（价值守恒）。</summary>
+        private static void ConvertBackstopFundForMergerLocked(
+            MarketAsset target,
+            MarketAsset acquirer,
+            double ratio)
+        {
+            BackstopFundState fund = s_Backstop;
+            if (fund == null || fund.Holdings == null || target == null || acquirer == null
+                || string.IsNullOrEmpty(target.Id))
+            {
+                return;
+            }
+
+            BackstopHoldingState holding = BackstopFundRules.FindHolding(fund, target.Id);
+            if (holding == null)
+            {
+                return;
+            }
+
+            fund.Holdings.Remove(holding);
+            double totalCost = holding.AvgCost * holding.Shares;
+            int newShares = 0;
+            double carriedCost = 0d;
+            if (ratio > 0d && acquirer.Price > 0d)
+            {
+                double raw = holding.Shares * ratio;
+                newShares = raw >= 1d ? (int)Math.Floor(raw + 0.000001d) : 0;
+                if (newShares > 0)
+                {
+                    carriedCost = totalCost * (newShares / raw);
+                    if (!(carriedCost > 0d) || double.IsNaN(carriedCost) || double.IsInfinity(carriedCost))
+                    {
+                        carriedCost = totalCost;
+                    }
+
+                    BackstopAddHoldingLocked(fund, acquirer, newShares, carriedCost / newShares,
+                        s_Market == null ? -1 : s_Market.DayIndex);
+                }
+
+                // 不足 1 股的零头按收购方现价折现，避免"换股后凭空少一截"。
+                double fraction = raw - newShares;
+                if (fraction > 0d)
+                {
+                    double cashInLieu = fraction * acquirer.Price;
+                    fund.Cash += cashInLieu;
+                    double fractionCost = raw > 0d ? totalCost * (fraction / raw) : totalCost;
+                    fund.RealizedPnl += cashInLieu - fractionCost;
+                }
+            }
+            else
+            {
+                // 换股比异常：按被收购方最后价折现，托底基金不接受无法定价的换股。
+                double proceeds = holding.Shares * (target.Price > 0d ? target.Price : 0d);
+                fund.Cash += proceeds;
+                fund.RealizedPnl += proceeds - totalCost;
+                fund.LastSellNotional += proceeds;
+                fund.LastSellCount += 1;
+                fund.TotalSellCount += 1;
+            }
+
+            fund.Notice = "并购换股：" + (target.Symbol ?? string.Empty) + " 的托底持仓已按 "
+                + ratio.ToString("0.####") + " 换成 " + (acquirer.Symbol ?? string.Empty) + "。";
+        }
+
+        /// <summary>
+        /// 托底基金快照。金额按**当前行情**重算（不必等日结），持仓按市值降序、最多 40 行。
+        /// 调用方必须已持有 s_Lock（BuildSnapshot 内调用）。
+        /// </summary>
+        private static BackstopRowView ReadBackstopRowLocked()
+        {
+            int dayIndex = s_Market == null ? -1 : s_Market.DayIndex;
+            BackstopFundState fund = EnsureBackstopLocked(dayIndex);
+            BackstopRowView row = new BackstopRowView();
+            row.Enabled = fund.Enabled ? 1 : 0;
+            row.CreditLimit = fund.CreditLimit;
+            row.Cash = fund.Cash;
+            row.TotalPnl = fund.TotalPnl;
+            row.RealizedPnl = fund.RealizedPnl;
+            row.DividendCash = fund.DividendCash;
+            row.StampDutyPaid = fund.StampDutyPaid;
+            row.BuyTriggerPercent = fund.BuyTriggerPercent;
+            row.DailyBuyBudget = fund.DailyBuyBudget;
+            row.MaxHoldingPercent = fund.MaxHoldingPercent;
+            row.TakeProfitPercent = fund.TakeProfitPercent;
+            row.DailySellBudget = fund.DailySellBudget;
+            row.HoldingCount = fund.Holdings == null ? 0 : fund.Holdings.Count;
+            row.LastBuyCount = fund.LastBuyCount;
+            row.LastSellCount = fund.LastSellCount;
+            row.LastBuyNotional = fund.LastBuyNotional;
+            row.LastSellNotional = fund.LastSellNotional;
+            row.Notice = fund.Notice == null ? string.Empty : fund.Notice;
+
+            double holdingsValue = 0d;
+            List<BackstopHoldingRowView> rows = new List<BackstopHoldingRowView>();
+            if (fund.Holdings != null)
+            {
+                for (int i = 0; i < fund.Holdings.Count; i++)
+                {
+                    BackstopHoldingState holding = fund.Holdings[i];
+                    if (holding == null)
+                    {
+                        continue;
+                    }
+
+                    MarketAsset asset = s_Market == null ? null : s_Market.FindAsset(holding.AssetId);
+                    double price = asset != null && asset.Price > 0d ? asset.Price : 0d;
+                    double marketValue = price * holding.Shares;
+                    holdingsValue += marketValue;
+
+                    BackstopHoldingRowView line = new BackstopHoldingRowView();
+                    line.AssetId = holding.AssetId;
+                    line.Symbol = asset != null && !string.IsNullOrEmpty(asset.Symbol)
+                        ? asset.Symbol
+                        : holding.Symbol;
+                    line.Name = asset != null && !string.IsNullOrEmpty(asset.DisplayNameZh)
+                        ? asset.DisplayNameZh
+                        : line.Symbol;
+                    line.Shares = holding.Shares;
+                    line.AvgCost = holding.AvgCost;
+                    line.Price = price;
+                    line.MarketValue = marketValue;
+                    line.Pnl = marketValue - holding.AvgCost * holding.Shares;
+                    line.PnlPercent = holding.AvgCost > 0d
+                        ? (price / holding.AvgCost - 1d) * 100d
+                        : 0d;
+                    line.HeldPercent = asset != null && asset.Shares > 0d
+                        ? holding.Shares / asset.Shares * 100d
+                        : 0d;
+                    line.FirstBuyDay = holding.FirstBuyDay;
+                    line.LastTradeDay = holding.LastTradeDay;
+                    rows.Add(line);
+                }
+            }
+
+            rows.Sort(delegate(BackstopHoldingRowView a, BackstopHoldingRowView b)
+            {
+                int cmp = b.MarketValue.CompareTo(a.MarketValue);
+                return cmp != 0 ? cmp : string.CompareOrdinal(a.Symbol, b.Symbol);
+            });
+
+            for (int i = 0; i < rows.Count; i++)
+            {
+                rows[i].WeightPercent = holdingsValue > 0d
+                    ? rows[i].MarketValue / holdingsValue * 100d
+                    : 0d;
+            }
+
+            if (rows.Count > BackstopFundRules.kMaxSnapshotHoldings)
+            {
+                rows.RemoveRange(
+                    BackstopFundRules.kMaxSnapshotHoldings,
+                    rows.Count - BackstopFundRules.kMaxSnapshotHoldings);
+            }
+
+            row.HoldingsValue = holdingsValue;
+            row.TotalAsset = fund.Cash + holdingsValue;
+            row.TotalPnl = row.TotalAsset - fund.CreditLimit;
+            // 日结当天显示"已落定的当日盈亏"；新的一天尚未结算时显示"自昨收以来的浮动"。
+            row.DayPnl = s_Market != null && s_Market.DayIndex <= fund.LastSettledDay
+                ? fund.DayPnl
+                : row.TotalAsset - fund.LastTotalAsset;
+            row.Holdings = rows;
+            return row;
+        }
+
+        private static BackstopFundState ExportBackstopLocked(int dayIndex)
+        {
+            return BackstopFundRules.Copy(EnsureBackstopLocked(dayIndex));
+        }
+
+        private static BackstopFundState ImportBackstopLocked(BackstopFundState source, int dayIndex)
+        {
+            BackstopFundState fund = BackstopFundRules.Copy(source);
+            if (fund == null)
+            {
+                return BackstopFundRules.CreateDefault(dayIndex);
+            }
+
+            BackstopFundRules.Normalize(fund);
+            if (fund.CreatedDay < 0)
+            {
+                fund.CreatedDay = dayIndex;
+            }
+
+            return fund;
+        }
+
+        private static string FormatMoneyShort(double value)
+        {
+            double amount = value;
+            if (double.IsNaN(amount) || double.IsInfinity(amount))
+            {
+                amount = 0d;
+            }
+
+            if (Math.Abs(amount) >= 100000000d)
+            {
+                return (amount / 100000000d).ToString("0.##") + "亿";
+            }
+
+            if (Math.Abs(amount) >= 10000d)
+            {
+                return (amount / 10000d).ToString("0.##") + "万";
+            }
+
+            return amount.ToString("0.##");
         }
 
         /// <summary>把现有股票行情翻译成策略候选行（纯数据，不持有任何订单/股本）。</summary>
@@ -6414,7 +7270,8 @@ namespace FinanceExchange.Domain
                     string supplyError;
                     if (ShareSupplyRules.TryRejectBuy(
                         asset,
-                        ShareSupplyRules.PlayerHeldShares(s_Trading.Positions, asset.Id),
+                        // 已占用 = 玩家多头 + 城市托底基金真实持仓（同一份共享池，不许超卖）。
+                        PlayerHeldSharesOf(asset.Id),
                         request.Quantity,
                         out availableShares,
                         out supplyError))
@@ -7896,7 +8753,8 @@ namespace FinanceExchange.Domain
                     string supplyError;
                     if (ShareSupplyRules.TryRejectBuy(
                         asset,
-                        ShareSupplyRules.PlayerHeldShares(s_Trading.Positions, asset.Id),
+                        // 竞价买单同样要给托底基金已买走的股份让路，否则竞价会成为绕过池子的后门。
+                        PlayerHeldSharesOf(asset.Id),
                         request.Quantity,
                         out availableShares,
                         out supplyError))
@@ -14105,6 +14963,8 @@ namespace FinanceExchange.Domain
                 snapshot.BlockTrades = ReadBlockTradeRowsLocked();
                 snapshot.ConvertibleBonds = ReadConvertibleRowsLocked();
                 snapshot.Funds = ReadFundRowsLocked();
+                // 城市托底基金：真实持仓 + 计划参数 + 额度 / 现金 / 盈亏，写 ext.backstop*。
+                snapshot.Backstop = ReadBackstopRowLocked();
 
                 double frozenTotal = 0d;
                 int allottedTotal = 0;
@@ -14700,9 +15560,13 @@ namespace FinanceExchange.Domain
                     // 每标的 3 键：可买量（向下取整，与闸门用同一个整数口径）/ 玩家多头持仓 / 市民持仓。
                     // 限售股已有 `restrictedShares`，因此"限售 R"不需要新键（每标的 +3 键）。
                     // ⚠️ 期货不受股本约束：界面必须按 `kind == stock` 判断，不要拿 availableShares 显示期货。
-                    ShareSupplyView supply = ShareSupplyRules.ComputeFor(asset, s_Trading.Positions);
+                    // 可买量必须同时扣掉玩家多头与托底基金真实持仓；但 `HeldByPlayer`
+                    // 仍只下发玩家自己的股数（界面文案是"已持有"，不能把国家队算成玩家）。
+                    double playerHeldShares = ShareSupplyRules.PlayerHeldShares(s_Trading.Positions, asset.Id);
+                    ShareSupplyView supply = ShareSupplyRules.Compute(
+                        asset, playerHeldShares + BackstopHeldSharesOf(asset.Id));
                     quote.AvailableShares = supply.AvailableWholeShares;
-                    quote.HeldByPlayer = supply.PlayerHeldShares;
+                    quote.HeldByPlayer = playerHeldShares;
                     quote.HeldByCitizens = supply.CitizenHeldShares;
                     // ===== 下单单位（手）+ 板块准入门槛：与下单闸门**同源**下发 =====
                     // 每标的 5 键：板块代码 / 1 手股数 / 最低买入手数 / 最低买入股数 / 散户可买否。
@@ -18631,6 +19495,10 @@ namespace FinanceExchange.Domain
                         proposal.AcquirerMarketCap, proposal.TargetMarketCap, proposal.PremiumPercent) / acquirer.Shares
                     : acquirer.Price;
 
+                // 托底基金持有的是真实股份：被收购方退市前必须同步换股，
+                // 否则它的持仓会变成一张永远卖不掉的废纸（玩家持仓刻意保留原通道，不在此列）。
+                ConvertBackstopFundForMergerLocked(target, acquirer, ratio);
+
                 // 换股的最后一步：按**合并后的新价**给收购方的市民持仓计值，
                 // 让"数量 / 份额 / 市值 / 上期值"四个字段继续指向同一笔持仓。
                 acquirer.CitizenHoldingValue = acquirer.CitizenHeldShares
@@ -19379,6 +20247,9 @@ namespace FinanceExchange.Domain
                 state.Convertibles = CopyConvertibles(s_Convertibles);
                 // 基金经理（轻量版）：只持现金的模拟基金，旧档缺失 ⇒ 空列表。
                 state.Funds = ExportFundsLocked();
+                // 城市托底基金：额度 / 现金 / 计划参数 / 真实持仓全部进存档；
+                // 旧档缺失 ⇒ 读档按默认 1 万亿、未启用、空仓初始化。
+                state.Backstop = ExportBackstopLocked(s_Market.DayIndex);
                 // 契约 §十八 v2.14 / §二十三 v3.19（schema 3）：市银行与市民贷款状态进存档。
                 // 此前这两块**完全没存**：重启游戏后存款 / 借款 / 授信 / 累计利息 / 待审队列 /
                 // 已放贷款明细 / 到期日 / 待处置 / 拍卖记录全部归零（玩家实测）。
@@ -19959,7 +20830,7 @@ namespace FinanceExchange.Domain
 
             lock (s_Lock)
             {
-                s_Trading = new TradingEngine(Math.Max(1d, state.StartingCapital));
+                s_Trading = CreateTradingEngine(Math.Max(1d, state.StartingCapital));
                 s_Market = CreateMarketEngine();
                 // 先恢复监管参数，再重建本地上市标的，最后恢复行情状态 ——
                 // 顺序反了会让本地标的的行情数据找不到对应标的而被丢弃。
@@ -20063,6 +20934,9 @@ namespace FinanceExchange.Domain
                 s_Convertibles = CopyConvertibles(state.Convertibles);
                 // 基金经理（轻量版）：旧档没有 Funds ⇒ 空列表；读档清洗数量 / 份额 / 净值。
                 s_Funds = CopyFunds(state.Funds);
+                // 城市托底基金：旧档没有 Backstop ⇒ 默认 1 万亿额度、未启用、空仓；
+                // 有则清洗数值 / 去重持仓，保证真实持仓与共享可买池口径一致。
+                s_Backstop = ImportBackstopLocked(state.Backstop, s_Market.DayIndex);
                 // 契约 §十八 v2.14 / §二十三 v3.19（schema 3）：市银行与市民贷款状态读回。
                 // 旧档（schema < 3）里这两块为 null ⇒ 走**安全默认**（默认设置 + 空账户 + 未放贷起点），
                 // 既不会抛异常，也不会清空玩家的持仓 / 行情 / 债券 / 交割队列等既有数据。
@@ -20127,7 +21001,7 @@ namespace FinanceExchange.Domain
                     s_Dividends.Records.Clear();
                     s_Dividends.Assets.Clear();
                 }
-                s_Trading = new TradingEngine(startingCapital);
+                s_Trading = CreateTradingEngine(startingCapital);
                 s_Metrics = new CityMetrics();
                 s_CityName = "New City";
                 s_StatusMessage = "Waiting for city data";
@@ -20154,6 +21028,8 @@ namespace FinanceExchange.Domain
                 s_Convertibles = new ConvertibleBondBook();
                 // 基金经理属于"这一座城市"：换城/重开必须清空，否则新城会继承上一城的基金。
                 s_Funds = new List<FundState>();
+                // 托底基金同理：额度与持仓都属于这一座城市，换城后回到"1 万亿、未启用、空仓"。
+                s_Backstop = BackstopFundRules.CreateDefault(0);
                 s_FinanceInterestPaid = 0d;
                 s_FinanceInterestToday = 0d;
                 s_FinanceInterestDay = -1;

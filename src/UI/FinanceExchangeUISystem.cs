@@ -156,6 +156,9 @@ namespace FinanceExchange
             AddBinding(new RawTriggerBinding(kGroup, "redeemFund", OnRedeemFund));
             AddBinding(new RawTriggerBinding(kGroup, "setFundOpen", OnSetFundOpen));
             AddBinding(new RawTriggerBinding(kGroup, "closeFund", OnCloseFund));
+            // 城市托底基金（真实持仓）：单字符串打包
+            // setBackstopPlan = 0/1|triggerPercent|dailyBuyBudget|maxHoldingPercent|takeProfitPercent|dailySellBudget
+            AddBinding(new RawTriggerBinding(kGroup, "setBackstopPlan", OnSetBackstopPlan));
             // 公司行动「提议」（第一批 ③ 收敛版）：2 个参数（assetId 字符串 + kind 整数）。
             // 只对自己持有的标的有效，频率闸门与 AI 触发完全相同（见 ExchangeStore.RequestCapitalAction）。
             AddBinding(new RawTriggerBinding(kGroup, "requestCapitalAction", OnRequestCapitalAction));
@@ -793,6 +796,38 @@ namespace FinanceExchange
 
             string status = ExchangeStore.CloseFund(fundId);
             ModDiagnostics.Info("closeFund: " + status);
+        }
+
+        private static void OnSetBackstopPlan(IJsonReader reader)
+        {
+            string[] parts = SplitPacked(ReadPackedString(reader));
+            bool enabled = false;
+            if (parts.Length >= 1)
+            {
+                enabled = parts[0] == "1"
+                    || string.Equals(parts[0], "true", StringComparison.OrdinalIgnoreCase);
+            }
+
+            double trigger = parts.Length >= 2
+                ? ParsePackedDouble(parts[1], BackstopFundRules.kDefaultTriggerPercent)
+                : BackstopFundRules.kDefaultTriggerPercent;
+            double dailyBuy = parts.Length >= 3
+                ? ParsePackedDouble(parts[2], BackstopFundRules.kDefaultDailyBuyBudget)
+                : BackstopFundRules.kDefaultDailyBuyBudget;
+            double maxHolding = parts.Length >= 4
+                ? ParsePackedDouble(parts[3], BackstopFundRules.kDefaultMaxHoldingPercent)
+                : BackstopFundRules.kDefaultMaxHoldingPercent;
+            double takeProfit = parts.Length >= 5
+                ? ParsePackedDouble(parts[4], BackstopFundRules.kDefaultTakeProfitPercent)
+                : BackstopFundRules.kDefaultTakeProfitPercent;
+            double dailySell = parts.Length >= 6
+                ? ParsePackedDouble(parts[5], BackstopFundRules.kDefaultDailySellBudget)
+                : BackstopFundRules.kDefaultDailySellBudget;
+
+            string status;
+            bool ok = ExchangeStore.SetBackstopPlan(
+                enabled, trigger, dailyBuy, maxHolding, takeProfit, dailySell, out status);
+            ModDiagnostics.Info("setBackstopPlan ok=" + ok + " status=" + status);
         }
 
         private static void OnSetSellPlan(IJsonReader reader)

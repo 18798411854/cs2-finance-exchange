@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AuctionQuoteSection } from "./AuctionQuoteSection";
 import { LoanApprovalSection } from "./LoanApprovalSection";
 import { CitizenLoanBook } from "./CitizenLoanBook";
-import { OptionChainPanel } from "./OptionChainPanel";
 import { EarningsPanel } from "./EarningsPanel";
 import { IpoPanel } from "./IpoPanel";
 import { FundPanel } from "./FundPanel";
+import { BackstopPanel } from "./BackstopPanel";
 import { DirectorSeatPanel } from "./DirectorSeatPanel";
 import { createPortal } from "react-dom";
 import { useValue } from "cs2/api";
@@ -27,8 +27,6 @@ import {
   bankRepay,
   bankWithdraw,
   bondBuy,
-  buyOption,
-  closeOption,
   subscribeIpo,
   setPanelVisible,
   setLoanRate,
@@ -69,6 +67,7 @@ import {
   redeemFund,
   setFundOpen,
   closeFund,
+  setBackstopPlan,
 } from "exchange/bindings";
 import {
   AssetKind,
@@ -148,7 +147,7 @@ const formatSignedMoney = formatSignedMoneyCompact;
 /**
  * 底部标签栏。行情区常驻在信息流上方，这里只切换「个人/交易所」维度的内容。
  */
-type MarketTab = "positions" | "orders" | "fills" | "account" | "exchange" | "bond" | "options" | "ipo" | "fund" | "toolbox" | "director" | "earnings" | "leaderboard" | "events" | "factors";
+type MarketTab = "positions" | "orders" | "fills" | "account" | "exchange" | "bond" | "ipo" | "fund" | "backstop" | "toolbox" | "director" | "earnings" | "leaderboard" | "events" | "factors";
 
 
 /** 市民手续费范围（单位 %）。与 C# 的 `ExchangeStore.Min/MaxCitizenFeePercent` 同一个区间。 */
@@ -270,7 +269,7 @@ const TAB_GROUPS: {
   tabs: MarketTab[];
 }[] = [
   { id: "trade", label: "交易", tabs: ["positions", "orders", "fills"] },
-  { id: "assets", label: "资产", tabs: ["account", "exchange", "bond", "options", "ipo", "fund"] },
+  { id: "assets", label: "资产", tabs: ["account", "exchange", "bond", "ipo", "fund", "backstop"] },
   { id: "strategy", label: "策略", tabs: ["toolbox", "director", "leaderboard"] },
   { id: "insights", label: "资讯", tabs: ["events", "earnings", "factors"] },
 ];
@@ -464,15 +463,6 @@ const featureGuideFor = (
       unlock: `可转债需要有效日 K 与现金；当前 ${selectedAsset.symbol} 有 ${dailyCount} 根日 K。`,
     };
   }
-  if (tab === "options") {
-    const chains = snapshot.ext?.optionChain;
-    const hasQuote = Array.isArray(chains) && chains.length > 0;
-    return {
-      title: "期权",
-      summary: "期权用有限权利金获取方向或波动收益，到期现金交割，最大的单笔损失是已付权利金。",
-      unlock: hasQuote ? "当前已有期权报价，可按现金与单标的张数上限买入。" : "需已挂牌且未退市的股票；当前没有可显示的期权链。",
-    };
-  }
   if (tab === "ipo") {
     const issues = snapshot.ext?.ipo;
     const hasIssue = Array.isArray(issues) && issues.length > 0;
@@ -492,6 +482,16 @@ const featureGuideFor = (
       unlock: hasFund
         ? "可申购、赎回、开关外部申购或清盘；净值与费用全部由引擎结算。"
         : "需交易所等级达到解锁线；成立时从账户现金出资 100 万–10 亿。",
+    };
+  }
+  if (tab === "backstop") {
+    const enabled = numberOf(snapshot.ext?.backstopEnabled, 0) !== 0;
+    return {
+      title: "城市托底基金",
+      summary: "以城市专项额度在二级市场真实买入股票托底：持仓占用总股本可买池，参与派息与并购换股；卖出回款回到可用资金。",
+      unlock: enabled
+        ? "自动托底已启用：每日日结按回撤阈值买入、按止盈线分批卖出；可在本页随时调整计划。"
+        : "额度已就位（默认 10000 亿）。设定触发跌幅与预算后保存并启用，下一游戏日收盘开始自动执行。",
     };
   }
   if (tab === "toolbox") {
@@ -2614,24 +2614,6 @@ const ExchangePanel = ({ onClose }: ExchangePanelProps) => {
                   />
                   </div>
                 )}
-                {tab === "options" && (
-                  // 期权链（0.6.9 之后的新玩法）：数据在契约 B 的 ext.optionChain。
-                  // 规则层（OptionRules.cs）已就绪，快照 writer 接入前整页是空态说明。
-                  <OptionChainPanel
-                    chains={snapshot.ext?.optionChain}
-                    availableCash={numberOf(snapshot.account?.cash, 0)}
-                    positions={snapshot.ext?.options}
-                    premiumIn={snapshot.ext?.optionTotalPremiumIn}
-                    payoutOut={snapshot.ext?.optionTotalPayoutOut}
-                    shortfall={snapshot.ext?.optionShortfall}
-                    onBuy={(assetId, strikeIndex, isCall, contracts) =>
-                      buyOption(assetId, strikeIndex, isCall, contracts)
-                    }
-                    onClose={(assetId, strike, isCall, contracts) =>
-                      closeOption(assetId, strike, isCall, contracts)
-                    }
-                  />
-                )}
                 {tab === "ipo" && (
                   // 打新（一级市场）：数据在契约 B 的 ext.ipo（**一个数组两种行**：
                   // ipoSigns === 0 是招股、> 0 是我的申购，界面自己过滤成两张表）。
@@ -2667,6 +2649,24 @@ const ExchangePanel = ({ onClose }: ExchangePanelProps) => {
                     onToggleOpen={(fundId, open) => setFundOpen(fundId, open)}
                     onClose={(fundId) => closeFund(fundId)}
                     onReplayGuide={replayFundGuide}
+                  />
+                )}
+                {tab === "backstop" && (
+                  // 城市托底基金（真实持仓）：数据在 ext.backstop*。
+                  // 金额 / 盈亏 / 持仓占比全部由 C# 算好；保存计划走单字符串触发器，
+                  // 参数含义与 C# BackstopFundRules 的区间校验逐项一致。
+                  <BackstopPanel
+                    ext={snapshot.ext}
+                    onSavePlan={(enabled, triggerPercent, dailyBuyBudget, maxHoldingPercent, takeProfitPercent, dailySellBudget) =>
+                      setBackstopPlan(
+                        enabled,
+                        triggerPercent,
+                        dailyBuyBudget,
+                        maxHoldingPercent,
+                        takeProfitPercent,
+                        dailySellBudget,
+                      )
+                    }
                   />
                 )}
                 {tab === "toolbox" && (
@@ -6987,8 +6987,6 @@ const tabLabel = (
       return translate("FinanceExchange.UI.ExchangeLevel", "交易所");
     case "bond":
       return translate("FinanceExchange.UI.Bond", "债券");
-    case "options":
-      return translate("FinanceExchange.UI.Options", "期权");
     case "ipo":
       return translate("FinanceExchange.UI.Ipo", "打新");
     case "earnings":
@@ -7003,6 +7001,8 @@ const tabLabel = (
       return translate("FinanceExchange.UI.Events", "事件");
     case "fund":
       return translate("FinanceExchange.UI.Fund", "资管");
+    case "backstop":
+      return translate("FinanceExchange.UI.Backstop", "托底");
     case "factors":
       return translate("FinanceExchange.UI.Factors", "城市因子");
     default:

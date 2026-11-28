@@ -430,3 +430,33 @@ export const setFundOpen = (fundId: string, open: boolean) =>
 /** 清盘：按份额比例兑付，外部份额经市民资金池支付。 */
 export const closeFund = (fundId: string) =>
   trigger("FinanceExchange", "closeFund", fundId);
+
+/*
+ * ===== 城市托底基金（真实持仓）=====
+ * setBackstopPlan = 0/1|triggerPercent|dailyBuyBudget|maxHoldingPercent|takeProfitPercent|dailySellBudget
+ * 布尔只以字符串 "0"/"1" 出现；其余 5 个数字由 C# 再做区间校验。
+ * 保存只改计划，不立即下单 —— 自动买卖在下一游戏日收盘执行。
+ */
+export const setBackstopPlan = (
+  enabled: boolean,
+  triggerPercent: number,
+  dailyBuyBudget: number,
+  maxHoldingPercent: number,
+  takeProfitPercent: number,
+  dailySellBudget: number,
+) =>
+  trigger(
+    "FinanceExchange",
+    "setBackstopPlan",
+    (enabled ? "1" : "0") +
+      "|" +
+      triggerPercent +
+      "|" +
+      dailyBuyBudget +
+      "|" +
+      maxHoldingPercent +
+      "|" +
+      takeProfitPercent +
+      "|" +
+      dailySellBudget,
+  );

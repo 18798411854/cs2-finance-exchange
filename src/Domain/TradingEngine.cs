@@ -30,6 +30,16 @@ namespace FinanceExchange.Domain
         private readonly ExchangeAccount m_Account;
         private int m_NextPositionId;
 
+        /// <summary>
+        /// 本账户之外、但同样占用总股本可买池的股数（当前唯一使用者：城市托底基金的真实持仓）。
+        ///
+        /// 为什么需要它：<see cref="ShareSupplyRules.TryRejectBuy"/> 的第二个参数是"已占用股数"，
+        /// 本引擎只能看到自己的 <see cref="m_Positions"/>；托底基金不在这份持仓里，
+        /// 若不额外扣减，玩家就能把基金已经买走的股份再买一遍（总股本被超卖）。
+        /// 默认 null ⇒ 既有测试 / 独立使用 TradingEngine 的路径逐位不变。
+        /// </summary>
+        public Func<string, double> ExternalHeldSharesProvider;
+
         /// <summary>两融口径的股票上限（仅用于超限仓标记；真正的夹取在 ExchangeStore.LeverageCapFor）。</summary>
         private const double kStockLeverageCapForTag = LeverageMarginRules.kStockLeverageCap;
         private int m_NextFillId;
@@ -247,9 +257,17 @@ namespace FinanceExchange.Domain
             {
                 int availableShares;
                 string supplyError;
+                double externalHeld = ExternalHeldSharesProvider == null
+                    ? 0d
+                    : ExternalHeldSharesProvider(asset.Id);
+                if (double.IsNaN(externalHeld) || double.IsInfinity(externalHeld) || externalHeld < 0d)
+                {
+                    externalHeld = 0d;
+                }
+
                 if (ShareSupplyRules.TryRejectBuy(
                     asset,
-                    ShareSupplyRules.PlayerHeldShares(m_Positions, asset.Id),
+                    ShareSupplyRules.PlayerHeldShares(m_Positions, asset.Id) + externalHeld,
                     request.Quantity,
                     out availableShares,
                     out supplyError))
