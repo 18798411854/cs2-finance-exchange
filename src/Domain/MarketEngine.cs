@@ -2677,6 +2677,19 @@ namespace FinanceExchange.Domain
                 // 因此冻结不会影响"休市期间强平仍放行"这条既有行为。
                 if (IsAssetFrozen(asset.Id))
                 {
+                    // 新游戏日的「昨收」滚动**不能**被冻结路径跳过：
+                    // 日界在 00:00（夜盘只放行期货，股票/基金逐个冻结），首拍永远走
+                    // 这里 continue ⇒ 旧实现里股票的 PreviousClose 永不更新，涨跌停
+                    // 一直按同一天昨收计算，连续涨停时板价不再抬升（玩家报障）。
+                    // 冻结期间价格不变，把四个参考价对齐到冻结价即可，不产生任何行情。
+                    if (newDay)
+                    {
+                        asset.PreviousClose = asset.Price;
+                        asset.SessionOpen = asset.Price;
+                        asset.SessionHigh = asset.Price;
+                        asset.SessionLow = asset.Price;
+                    }
+
                     continue;
                 }
 
