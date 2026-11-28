@@ -121,6 +121,7 @@ namespace FinanceExchange.NaturalDisaster
                 return false;
             }
 
+            string tempPath = null;
             try
             {
                 DisasterSaveFile file = new DisasterSaveFile();
@@ -136,24 +137,45 @@ namespace FinanceExchange.NaturalDisaster
 
                 string path = PathFor(cityName);
 
-                // 先写临时文件再替换：避免游戏在写入过程中被强杀留下半截 JSON
-                // （主模组曾因半截 .cok 触发 "数据包受损"）。
-                string temporary = path + ".tmp";
-                File.WriteAllText(temporary, json, new UTF8Encoding(false));
+                // A009 审查（P8）：对齐主模组 T017 的原子写标准 ——
+                // ① FileStream + Flush(true) 把数据真正刷到磁盘（断电级保护，WriteAllText
+                //    只进 OS 缓存）；② File.Replace 保留 .bak（上一份完好档可回滚）；
+                // ③ 失败时清理 .tmp 残留。旧实现三处均缺。
+                tempPath = path + ".tmp";
+                using (FileStream stream = new FileStream(
+                    tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                using (StreamWriter writer = new StreamWriter(stream, new UTF8Encoding(false)))
+                {
+                    writer.Write(json);
+                    writer.Flush();
+                    stream.Flush(true);
+                }
                 if (File.Exists(path))
                 {
-                    File.Replace(temporary, path, null);
+                    File.Replace(tempPath, path, path + ".bak");
                 }
                 else
                 {
-                    File.Move(temporary, path);
+                    File.Move(tempPath, path);
                 }
+                tempPath = null;
 
                 return true;
             }
             catch (Exception exception)
             {
                 ModDiagnostics.Warn("Save write failed: " + exception.GetType().Name + ": " + exception.Message);
+                // 只清理本次写入留下的临时文件，不动原档。
+                if (tempPath != null && File.Exists(tempPath))
+                {
+                    try
+                    {
+                        File.Delete(tempPath);
+                    }
+                    catch
+                    {
+                    }
+                }
                 return false;
             }
         }

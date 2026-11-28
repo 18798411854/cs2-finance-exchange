@@ -206,9 +206,12 @@ namespace FinanceExchange.NaturalDisaster
                 return;
             }
 
+            // A009 审查（P2）：Failed 分支不再 Reset —— 与主模组 T017 同一契约：
+            // 文件损坏 / 空档 / 版本过高时**保留当前内存状态**（公示记录、调度游标、观测），
+            // 只暂停落盘保护原文件；旧实现清空内存会让玩家本次会话的灾害历史当场归零，
+            // 且日志说「保护」实际已把状态清空，行为与文案不符。修复存档后重新进城即恢复落盘。
             m_SaveSuspended = true;
-            DisasterStore.Reset(m_LoadedCity);
-            ModDiagnostics.Warn("灾害存档读取失败，已暂停落盘以保护原文件：" + m_LoadedCity);
+            ModDiagnostics.Warn("灾害存档读取失败：已保留当前内存状态，并暂停落盘以保护原文件（修复存档后重新进城即可恢复）：" + m_LoadedCity);
         }
 
         // =====================================================================
@@ -553,7 +556,10 @@ namespace FinanceExchange.NaturalDisaster
                 return;
             }
 
-            DisasterRandom random = new DisasterRandom(scheduler.Seed ^ (scheduler.RollCounter * 31));
+            // A009 审查（P7）：种子掺入 TriggersToday —— MarkTriggered 不递增 RollCounter，
+            // 冷却为 0 时同帧两条手动触发会拿到相同随机序（落点/目标完全重叠）。
+            // TriggersToday 在 MarkTriggered 里逐次 +1，同帧第二条必然不同。
+            DisasterRandom random = new DisasterRandom(scheduler.Seed ^ (scheduler.RollCounter * 31) ^ (scheduler.TriggersToday * 7));
 
             DisasterApplyResult applied = DisasterApplier.Apply(
                 EntityManager,

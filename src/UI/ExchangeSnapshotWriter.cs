@@ -459,6 +459,10 @@ namespace FinanceExchange
             writer.Write(snapshot.FundUnlockLevel);
             writer.PropertyName("fundPoolAvailable");
             writer.Write(snapshot.FundPoolAvailable);
+            // A010：本城市自动存档是否已暂停（读档失败保护原文件时置起）。
+            // 界面据此显示「进度不再写入」警告横幅；布尔一律写 1/0（Cohtml 安全）。
+            writer.PropertyName("saveSuspended");
+            writer.Write(snapshot.SaveSuspended);
             // 城市托底基金（真实持仓）：额度 / 现金 / 计划参数 / 持仓明细。
             // 与基金经理完全分开：这里持有的是真实股份（占可买池、参与派息与并购换股）。
             WriteBackstop(writer, snapshot.Backstop);

@@ -2948,6 +2948,12 @@ namespace FinanceExchange.Domain
             // 契约 §二十四 v3.5：**已退市**标的的价格不得被任何资金流改写。
             // 这是所有价改路径（下单 / 平仓 / 交割 / 违约拍卖）的唯一收口 —— 在收口上拦一次，
             // 比在每个调用方各加一条 if 更难漏。退市后股本为 0、没有撮合，冲击律对它没有意义。
+            //
+            // A009 审查裁决（设计取舍，非缺陷）：本收口**不拦**夜盘/熔断冻结（IsPriceFrozenNow）——
+            // 日结（SettleExchangeDaily，含城市托底基金买卖 / 除权 / 并购兑付）发生在日界 00:00 的
+            // 冻结窗口内，而「日结 = 清算点」的语义本就允许清算价改（与除权直接写 asset.Price
+            // 同一取舍）。玩家在夜盘看到的冻结标注仅约束**盘口成交**，不约束清算路径。
+            // 若后续要把日结也搬出冻结窗口，需一并改除权/并购/托底三个价改点。
             if (asset == null || asset.Delisted || Math.Abs(signedNotional) < 1d)
             {
                 return;
@@ -6820,6 +6826,14 @@ public void NoteRiskShock(string assetId, double panicImpulse, double herdImpuls
             state.CitizenCash.CumulativeIncome = m_CumulativeIncome;
             state.CitizenCash.CumulativeExpense = m_CumulativeExpense;
             state.CitizenCash.CumulativeFees = m_CumulativeFees;
+            // A009 审查（中1）：三个 pending 累计器（分红 / 期权权利金 / 期权赔付）
+            // 是"已从玩家侧划出、下一个日结才入市民桶"的在途资金 —— 入队后到消费前
+            // 有整整一个游戏日的窗口，此间退出 / 崩溃 / 读旧档都会把这笔钱静默蒸发
+            // （玩家那份走 s_PendingWalletDelta 已当拍入档，市民这份却丢失）。
+            // 必须随档往返；旧档缺失（null）读回落 0，行为与存量档一致。
+            state.CitizenCash.PendingDividendIncome = m_PendingDividendIncome;
+            state.CitizenCash.PendingOptionPremium = m_PendingOptionPremium;
+            state.CitizenCash.PendingOptionPayout = m_PendingOptionPayout;
             // 机构实体（改造 B）：实体列表 + 名字序号 + 公告随存档往返。
             WriteInstitutions(state.CitizenCash);
 
@@ -6899,6 +6913,26 @@ public void NoteRiskShock(string assetId, double panicImpulse, double herdImpuls
             return state;
         }
 
+        /// <summary>读回一个可空的在途金额：null / NaN / 无穷 / 负数一律落 0（A009 中1）。</summary>
+        private static double RestorePendingAmount(double? value)
+        {
+            return value.HasValue && value.Value > 0d
+                && !double.IsNaN(value.Value) && !double.IsInfinity(value.Value)
+                ? value.Value
+                : 0d;
+        }
+
+        /// <summary>脏档防御：非有限值（NaN / ±∞）回退到回退值（与 TradingEngine.ImportState 同款口径）。</summary>
+        private static double FiniteAtLeast(double value, double minimum)
+        {
+            if (double.IsNaN(value) || double.IsInfinity(value))
+            {
+                return minimum;
+            }
+
+            return value < minimum ? minimum : value;
+        }
+
         public void ImportState(ExchangeStateData state)
         {
             if (state == null)
@@ -6959,6 +6993,11 @@ public void NoteRiskShock(string assetId, double panicImpulse, double herdImpuls
                 m_CumulativeIncome = state.CitizenCash.CumulativeIncome > 0d ? state.CitizenCash.CumulativeIncome : 0d;
                 m_CumulativeExpense = state.CitizenCash.CumulativeExpense > 0d ? state.CitizenCash.CumulativeExpense : 0d;
                 m_CumulativeFees = state.CitizenCash.CumulativeFees > 0d ? state.CitizenCash.CumulativeFees : 0d;
+                // A009 审查（中1）：在途 pending 累计器读回（见导出侧注释）；
+                // 带脏档防御（NaN / 无穷 / 负数落 0），旧档缺字段（null）同样落 0。
+                m_PendingDividendIncome = RestorePendingAmount(state.CitizenCash.PendingDividendIncome);
+                m_PendingOptionPremium = RestorePendingAmount(state.CitizenCash.PendingOptionPremium);
+                m_PendingOptionPayout = RestorePendingAmount(state.CitizenCash.PendingOptionPayout);
                 // 存档里带着现金 ⇒ 即使本拍还没被设置选项打开，也必须继续按资金池口径跑，
                 // 否则"读档后市民突然能凭空买"（资金池被静默关掉）比不启用更糟。
                 m_CashEngaged = state.CitizenCash.Engaged
@@ -6995,10 +7034,13 @@ public void NoteRiskShock(string assetId, double panicImpulse, double herdImpuls
                     continue;
                 }
 
-                asset.Price = Math.Max(0.1d, assetState.Price);
-                asset.PreviousClose = Math.Max(0.1d, assetState.PreviousClose);
-                asset.SessionOpen = Math.Max(0.1d, assetState.SessionOpen);
-                asset.FairValue = Math.Max(0.1d, assetState.FairValue);
+                // A009 审查（L1）：Math.Max(0.1d, NaN) 仍是 NaN —— 坏档的非有限价
+                // 会让 LimitUpPrice/ChangePercent 全线 NaN、涨跌停夹取对 NaN 恒 false 而失效。
+                // 照 TradingEngine.ImportState 的口径改为 FiniteAtLeast 消毒。
+                asset.Price = FiniteAtLeast(assetState.Price, 0.1d);
+                asset.PreviousClose = FiniteAtLeast(assetState.PreviousClose, 0.1d);
+                asset.SessionOpen = FiniteAtLeast(assetState.SessionOpen, 0.1d);
+                asset.FairValue = FiniteAtLeast(assetState.FairValue, 0.1d);
                 asset.Volume = Math.Max(0d, assetState.Volume);
                 asset.OpenInterest = Math.Max(0d, assetState.OpenInterest);
                 asset.ExpiryDay = assetState.ExpiryDay;

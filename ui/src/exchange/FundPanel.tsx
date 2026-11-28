@@ -340,6 +340,9 @@ const FundCard = ({
   const [flow, setFlow] = React.useState("10000");
   const [closing, setClosing] = React.useState(false);
   const cancelRef = React.useRef<HTMLButtonElement | null>(null);
+  // A009 审查（F3）：申购 / 赎回双击闸门 —— 快照刷新周期内双击会真实双发
+  //（两笔都付得起时 C# 只能照单全收），500ms 静默窗与主下单票 orderPendingRef 同源。
+  const submitGuardRef = React.useRef(0);
   const fundId = text(row.fundId);
   const closed = num(row.fundClosed) !== 0;
   const open = num(row.fundOpen) !== 0;
@@ -604,9 +607,15 @@ const FundCard = ({
             style={buttonStyle(canSubscribe)}
             disabled={!canSubscribe}
             onClick={() => {
-              if (canSubscribe) {
-                onSubscribe(fundId, amount);
+              if (!canSubscribe) {
+                return;
               }
+              const now = Date.now();
+              if (now - submitGuardRef.current < 500) {
+                return;
+              }
+              submitGuardRef.current = now;
+              onSubscribe(fundId, amount);
             }}
             title={canSubscribe ? "从账户现金申购该基金" : "账户现金不足或金额低于 1 万"}
           >
@@ -616,9 +625,15 @@ const FundCard = ({
             style={buttonStyle(canRedeem)}
             disabled={!canRedeem}
             onClick={() => {
-              if (canRedeem) {
-                onRedeem(fundId, amount);
+              if (!canRedeem) {
+                return;
               }
+              const now = Date.now();
+              if (now - submitGuardRef.current < 500) {
+                return;
+              }
+              submitGuardRef.current = now;
+              onRedeem(fundId, amount);
             }}
             title={canRedeem ? "按当前净值赎回到账户现金" : "超过你的持仓市值 / 基金现金，或金额低于 1 万"}
           >

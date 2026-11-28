@@ -35031,47 +35031,46 @@ const BlockTradesPanel = ({ rows, onAccept, }) => {
                                     }, title: canAccept ? "接单：按剩余可接量与你的现金自动定量，成交后锁定 5 个游戏日" : "这笔已经被接完了", style: buttonStyle(canAccept), children: "接" }) })] }, text(row.blockTradeAssetId) + "-" + index));
                 })] })) }));
 };
-// ============================================================================
-// D 定投
-// ============================================================================
-/**
- * **指数定投**（玩法 D）。
- *
- * 定投的全部价值在「不用盯盘」，所以这张卡的第一职责不是展示收益，而是**让玩家确认它真的在跑**：
- * 上次买入是哪天、跳过几次、为什么跳过。`lastSkipReason` 不显示，
- * 玩家看到"我开了它，份额一直没变"只会认为功能坏了 —— 而实际原因可能只是当天现金不够。
- *
- * 摊薄均价直接读 `dipPlanAvgCost`（C# 用 TotalCost ÷ Shares 算的），前端不重复累加：
- * 两份累加必然在"除权 / 换标的清零"这类边界上分叉。
- */
 const DipPlanPanel = ({ dip, onSet, }) => {
     const enabled = dip != null && dip.dipPlanEnabled === true;
     const cycleDays = Math.max(1, Math.round(num(dip?.dipPlanCycleDays) || 5));
     const lastBuyDay = Math.round(num(dip?.dipPlanLastBuyDay));
     const skipped = Math.max(0, Math.round(num(dip?.dipPlanSkippedCount)));
     const skipReason = text(dip?.dipPlanLastSkipReason);
+    const activeMode = text(dip?.dipPlanMode) === "market" ? "market" : "single";
+    const constituentCount = Math.max(0, Math.round(num(dip?.dipPlanConstituentCount)));
+    const lastBoughtCount = Math.max(0, Math.round(num(dip?.dipPlanLastBoughtCount)));
+    const lastSpent = Math.max(0, num(dip?.dipPlanLastSpent));
     const [code, setCode] = react__WEBPACK_IMPORTED_MODULE_1__.useState("");
     const [amount, setAmount] = react__WEBPACK_IMPORTED_MODULE_1__.useState("");
+    const [mode, setMode] = react__WEBPACK_IMPORTED_MODULE_1__.useState("single");
     react__WEBPACK_IMPORTED_MODULE_1__.useEffect(() => {
-        // 已开启时把当前标的与金额填进输入框（改额度不必重新输代码）；只在切到本页/快照变化时同步。
+        // 已开启时把当前模式 / 标的与金额填进输入框（改额度不必重新输代码）；只在切到本页/快照变化时同步。
         if (enabled) {
-            setCode(text(dip?.dipPlanSymbol));
+            setMode(activeMode);
+            setCode(activeMode === "market" ? "" : text(dip?.dipPlanSymbol));
             const current = Math.round(num(dip?.dipPlanAmountPerCycle));
             setAmount(current > 0 ? String(current) : "");
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [enabled, dip?.dipPlanSymbol, dip?.dipPlanAmountPerCycle]);
+    }, [enabled, activeMode, dip?.dipPlanSymbol, dip?.dipPlanAmountPerCycle]);
     const amountValue = num(Number(amount));
-    const codeOk = code.replace(/\s/g, "").length > 0;
+    const codeOk = mode === "market" || code.replace(/\s/g, "").length > 0;
     const canSubmit = codeOk && amountValue > 0;
-    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(Card, { title: "\u6307\u6570\u5B9A\u6295", sub: `每 ${cycleDays} 个游戏日自动买入一笔（现金不足当日跳过，不透支）· 金额区间 1 万 ~ 5,000 万（由引擎夹取）`, children: [!enabled ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: emptyStyle, children: ["定投未开启 · 每 " + cycleDays + " 个游戏日自动买入一笔，设好就不用盯盘。", "适合「看好但懒得看盘」的仓位：摊薄成本、避免一次买在最高点。在下面填标的与每期金额即可开启。"] })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.Fragment, { children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { ...rowStyle, flexWrap: "wrap", gap: 12 }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontWeight: 600, color: COLORS.title }, children: "● 运行中 " + (text(dip?.dipPlanSymbol) || "") }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, color: COLORS.dim }, title: "\u6BCF\u671F\u6295\u5165\u91D1\u989D", children: "每期 " + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatMoneyCompact)(num(dip?.dipPlanAmountPerCycle)) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, color: COLORS.dim }, title: "\u7D2F\u8BA1\u4E70\u5165\u4EFD\u989D\uFF08\u80A1\uFF09", children: "累计 " + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatShares)(num(dip?.dipPlanShares)) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, color: COLORS.dim }, title: "\u644A\u8584\u5747\u4EF7 = \u7D2F\u8BA1\u6210\u672C \u00F7 \u7D2F\u8BA1\u4EFD\u989D\uFF08\u5F15\u64CE\u7B97\uFF09", children: "均价 " + (num(dip?.dipPlanAvgCost) > 0 ? (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatPrice)(num(dip?.dipPlanAvgCost)) : "—") }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, color: COLORS.dim }, title: "\u7D2F\u8BA1\u6295\u5165\u6210\u672C", children: "成本 " + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatMoneyCompact)(num(dip?.dipPlanTotalCost)) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { ...rowStyle, flexWrap: "wrap", gap: 12 }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontSize: 12, color: COLORS.faint }, title: "\u4E0A\u6B21\u6210\u529F\u4E70\u5165\u7684\u6E38\u620F\u65E5", children: lastBuyDay > 0 ? "上次买入 D" + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatInteger)(lastBuyDay) : "还没买入过" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontSize: 12, color: COLORS.faint }, title: "\u6BCF 5 \u4E2A\u6E38\u620F\u65E5\u4E00\u4E2A\u5468\u671F", children: "下次约 D" + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatInteger)(lastBuyDay > 0 ? lastBuyDay + cycleDays : 0) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontSize: 12, color: skipped > 0 ? COLORS.warn : COLORS.faint }, title: "\u73B0\u91D1\u4E0D\u8DB3 / \u4E70\u4E0D\u5230 1 \u624B\u90FD\u4F1A\u8DF3\u8FC7\u5E76\u8BB0\u539F\u56E0", children: skipped > 0 ? "跳过 " + skipped + " 次" : "从未跳过" }), skipped > 0 || skipReason.length > 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontSize: 12, color: COLORS.up }, title: "\u4E0A\u6B21\u8DF3\u8FC7\u7684\u539F\u56E0\uFF08\u5F15\u64CE\u539F\u6587\uFF09", children: "· 上次：" + (skipReason.length > 0 ? skipReason : "未记录原因") })) : null] })] })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { ...rowStyle, flexWrap: "wrap", gap: 8, background: "#0f1112" }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontSize: 12, color: COLORS.faint }, children: enabled ? "修改" : "开启" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("input", { type: "text", value: code, placeholder: "\u4EE3\u7801", onChange: (event) => setCode(event && event.target ? event.target.value : ""), style: { ...inputStyle, width: 84 }, title: "\u5B9A\u6295\u6807\u7684\u4EE3\u7801\uFF08\u6362\u6807\u7684\u4F1A\u628A\u7D2F\u8BA1\u4EFD\u989D\u6E05\u96F6\uFF0C\u907F\u514D\u6210\u672C\u7EBF\u4E32\u5230\u53E6\u4E00\u53EA\u7968\u4E0A\uFF09" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("input", { type: "text", value: amount, placeholder: "\u6BCF\u671F\u91D1\u989D", onChange: (event) => setAmount(event && event.target ? event.target.value : ""), style: { ...inputStyle, width: 110, border: "1px solid " + (amount.length > 0 && amountValue <= 0 ? COLORS.up : COLORS.border) }, title: "\u6BCF\u671F\u6295\u5165\u91D1\u989D\uFF08\u5143\uFF09\uFF1B1 \u4E07 ~ 5,000 \u4E07\uFF0C\u8D85\u8303\u56F4\u7531\u5F15\u64CE\u5939\u53D6" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, flex: "1 1 0" } }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", disabled: !canSubmit, onClick: () => {
+    const marketRunning = enabled && activeMode === "market";
+    const modeButtonStyle = (selected) => ({
+        ...buttonStyle(true),
+        color: selected ? COLORS.title : COLORS.dim,
+        borderColor: selected ? COLORS.title : COLORS.border,
+    });
+    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(Card, { title: "\u6307\u6570\u5B9A\u6295", sub: `每 ${cycleDays} 个游戏日自动买入一笔（现金不足当日跳过，不透支）· 金额区间 1 万 ~ 5,000 万（由引擎夹取）`, children: [!enabled ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: emptyStyle, children: ["定投未开启 · 每 " + cycleDays + " 个游戏日自动买入一笔，设好就不用盯盘。", "「单只」摊薄一只票的成本；「全市场」按指数权重买入全部成分股，适合托底指数。在下面选模式并填每期金额。"] })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.Fragment, { children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { ...rowStyle, flexWrap: "wrap", gap: 12 }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontWeight: 600, color: COLORS.title }, children: "● 运行中 " + (text(dip?.dipPlanSymbol) || "") }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, color: COLORS.dim }, title: "\u6BCF\u671F\u6295\u5165\u91D1\u989D", children: "每期 " + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatMoneyCompact)(num(dip?.dipPlanAmountPerCycle)) }), marketRunning ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, color: COLORS.dim }, title: "\u4E0A\u671F\u5B9E\u9645\u4E70\u5165\u7684\u6807\u7684\u6570 / \u5F53\u524D\u53EF\u4E70\u6210\u5206\u80A1\u6570\uFF08\u6309\u6307\u6570\u6743\u91CD\u5206\u914D\uFF0C\u4E0D\u8DB3\u4E00\u624B\u5F53\u671F\u8DF3\u8FC7\uFF09", children: "上期 " + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatInteger)(lastBoughtCount) + " 只 / 可买 " + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatInteger)(constituentCount) + " 只" })) : null, marketRunning ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, color: COLORS.dim }, title: "\u4E0A\u671F\u5B9E\u9645\u6295\u5165\u91D1\u989D\uFF08\u6574\u624B\u53D6\u6574\u540E\uFF0C\u53EF\u80FD\u5C0F\u4E8E\u6BCF\u671F\u91D1\u989D\uFF09", children: "上期投入 " + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatMoneyCompact)(lastSpent) })) : null, (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, color: COLORS.dim }, title: "\u7D2F\u8BA1\u4E70\u5165\u4EFD\u989D\uFF08\u80A1\uFF09", children: "累计 " + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatShares)(num(dip?.dipPlanShares)) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, color: COLORS.dim }, title: "\u644A\u8584\u5747\u4EF7 = \u7D2F\u8BA1\u6210\u672C \u00F7 \u7D2F\u8BA1\u4EFD\u989D\uFF08\u5F15\u64CE\u7B97\uFF09", children: "均价 " + (num(dip?.dipPlanAvgCost) > 0 ? (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatPrice)(num(dip?.dipPlanAvgCost)) : "—") }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, color: COLORS.dim }, title: "\u7D2F\u8BA1\u6295\u5165\u6210\u672C", children: "成本 " + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatMoneyCompact)(num(dip?.dipPlanTotalCost)) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { ...rowStyle, flexWrap: "wrap", gap: 12 }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontSize: 12, color: COLORS.faint }, title: "\u4E0A\u6B21\u6210\u529F\u4E70\u5165\u7684\u6E38\u620F\u65E5", children: lastBuyDay > 0 ? "上次买入 D" + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatInteger)(lastBuyDay) : "还没买入过" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontSize: 12, color: COLORS.faint }, title: "\u6BCF 5 \u4E2A\u6E38\u620F\u65E5\u4E00\u4E2A\u5468\u671F", children: "下次约 D" + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatInteger)(lastBuyDay > 0 ? lastBuyDay + cycleDays : 0) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontSize: 12, color: skipped > 0 ? COLORS.warn : COLORS.faint }, title: "\u73B0\u91D1\u4E0D\u8DB3 / \u4E70\u4E0D\u5230 1 \u624B\u90FD\u4F1A\u8DF3\u8FC7\u5E76\u8BB0\u539F\u56E0", children: skipped > 0 ? "跳过 " + skipped + " 次" : "从未跳过" }), skipped > 0 || skipReason.length > 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontSize: 12, color: COLORS.up }, title: marketRunning ? "上期覆盖情况（引擎原文）" : "上次跳过的原因（引擎原文）", children: "· " + (marketRunning ? "" : "上次：") + (skipReason.length > 0 ? skipReason : "未记录原因") })) : null] })] })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { ...rowStyle, flexWrap: "wrap", gap: 8, background: "#0f1112" }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontSize: 12, color: COLORS.faint }, children: enabled ? "修改" : "开启" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", onClick: () => setMode("single"), title: "\u5355\u53EA\u6807\u7684\uFF1A\u644A\u8584\u4E00\u53EA\u7968\u7684\u6301\u4ED3\u6210\u672C", style: modeButtonStyle(mode === "single"), children: "单只" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", onClick: () => setMode("market"), title: "\u5168\u5E02\u573A\uFF1A\u6309\u6307\u6570\u6743\u91CD\u4E70\u5165\u5168\u90E8\u53EF\u4E70\u6210\u5206\u80A1\uFF0C\u7528\u4E8E\u6258\u5E95\u6307\u6570", style: modeButtonStyle(mode === "market"), children: "全市场" }), mode === "single" ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("input", { type: "text", value: code, placeholder: "\u4EE3\u7801", onChange: (event) => setCode(event && event.target ? event.target.value : ""), style: { ...inputStyle, width: 84 }, title: "\u5B9A\u6295\u6807\u7684\u4EE3\u7801\uFF08\u6362\u6807\u7684\u4F1A\u628A\u7D2F\u8BA1\u4EFD\u989D\u6E05\u96F6\uFF0C\u907F\u514D\u6210\u672C\u7EBF\u4E32\u5230\u53E6\u4E00\u53EA\u7968\u4E0A\uFF09" })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, fontSize: 12, color: COLORS.dim }, title: "\u6309\u5927\u76D8\u6307\u6570\u7684\u81EA\u7531\u6D41\u901A\u5E02\u503C\u6743\u91CD\u5206\u914D\uFF0C\u6BCF\u53EA\u9884\u7B97\u6574\u624B\u5411\u4E0B\u53D6\u6574\uFF0C\u4E0D\u8DB3\u4E00\u624B\u5F53\u671F\u8DF3\u8FC7", children: "按指数权重买入 " + (0,shared_format__WEBPACK_IMPORTED_MODULE_2__.formatInteger)(constituentCount) + " 只成分股（不足一手自动跳过）" })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("input", { type: "text", value: amount, placeholder: "\u6BCF\u671F\u91D1\u989D", onChange: (event) => setAmount(event && event.target ? event.target.value : ""), style: { ...inputStyle, width: 110, border: "1px solid " + (amount.length > 0 && amountValue <= 0 ? COLORS.up : COLORS.border) }, title: "\u6BCF\u671F\u6295\u5165\u91D1\u989D\uFF08\u5143\uFF09\uFF1B1 \u4E07 ~ 5,000 \u4E07\uFF0C\u8D85\u8303\u56F4\u7531\u5F15\u64CE\u5939\u53D6" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cell, flex: "1 1 0" } }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", disabled: !canSubmit, onClick: () => {
                             if (canSubmit && onSet) {
-                                onSet(code.replace(/\s/g, ""), amountValue);
+                                onSet(mode === "market" ? "" : code.replace(/\s/g, ""), amountValue, mode);
                             }
-                        }, title: canSubmit ? "开启 / 修改定投" : "先填标的代码与每期金额（> 0）", style: buttonStyle(canSubmit), children: enabled ? "修改" : "开启" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", disabled: !enabled, onClick: () => {
+                        }, title: canSubmit ? "开启 / 修改定投" : "先选择模式并填每期金额（> 0；单只模式还需填代码）", style: buttonStyle(canSubmit), children: enabled ? "修改" : "开启" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", disabled: !enabled, onClick: () => {
                             if (enabled && onSet) {
                                 // 金额传 0 = 关闭（契约：`setDipPlan` 的 amountPerCycle <= 0 即关闭）。
-                                onSet(text(dip?.dipPlanAssetId), 0);
+                                onSet("", 0, activeMode);
                             }
                         }, title: enabled ? "关闭定投：已买入的份额保留，只是不再自动买" : "当前未开启", style: buttonStyle(enabled), children: "关闭" })] })] }));
 };
@@ -35374,6 +35373,284 @@ const AuctionQuoteSectionImpl = ({ assetCount, marketValue, claim, expectedRecov
 };
 /** props 未变就不重渲染（市民贷款详情每次快照刷新都会重渲染父级）。 */
 const AuctionQuoteSection = react__WEBPACK_IMPORTED_MODULE_1__.memo(AuctionQuoteSectionImpl);
+
+
+/***/ }),
+
+/***/ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\BackstopPanel.tsx":
+/*!******************************************************************************!*\
+  !*** D:\FromC\Documents\ChatGPT\天际线2交易所模组\ui\src\exchange\BackstopPanel.tsx ***!
+  \******************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   BackstopPanel: () => (/* binding */ BackstopPanel)
+/* harmony export */ });
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react/jsx-runtime */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\citizen-ui\\node_modules\\react\\jsx-runtime.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\citizen-ui\\node_modules\\react\\index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_1__);
+
+/*
+ * 「托底」页签 —— 城市托底基金（真实持仓版）。
+ *
+ * 与「资管」页签的基金经理（只持现金的模拟仓）完全分开：
+ *   · 这里买入的是真实股份：占用总股本可买池、参与派息与并购换股；
+ *   · 额度默认 1 万亿，是循环额度 —— 卖出回款 / 股息 / 已实现盈亏都会回到可用资金；
+ *   · 保存计划只改参数，不立即下单；自动买入 / 止盈卖出在**下一游戏日日结**执行；
+ *   · 金额 / 百分比全部由 C# BackstopFundRules 算好，前端不得自算；
+ *   · 老快照没有 ext.backstop* ⇒ 空态引导，不显示 0 值假数据。
+ */
+
+const num = (value) => typeof value === "number" && isFinite(value) ? value : 0;
+const text = (value) => (typeof value === "string" ? value : "");
+const group = (value) => value.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+/** 金额自适应万 / 亿（Cohtml 禁用 toLocaleString）。 */
+const money = (value) => {
+    const n = num(value);
+    const abs = Math.abs(n);
+    if (abs >= 1e8) {
+        return group((n / 1e8).toFixed(2)) + "亿";
+    }
+    if (abs >= 1e4) {
+        return group((n / 1e4).toFixed(1)) + "万";
+    }
+    return group(n.toFixed(0)) + "元";
+};
+const signedMoney = (value) => {
+    const n = num(value);
+    return (n > 0 ? "+" : "") + money(n);
+};
+const shares = (value) => group(String(Math.max(0, Math.round(num(value)))));
+const price = (value) => {
+    const n = num(value);
+    return n > 0 ? n.toFixed(2) : "—";
+};
+const percent = (value) => {
+    const n = num(value);
+    return (n > 0 ? "+" : "") + n.toFixed(2) + "%";
+};
+const plainPercent = (value) => num(value).toFixed(2) + "%";
+const COLORS = {
+    border: "#2a2d2f",
+    head: "#15181a",
+    title: "#c9964e",
+    text: "#e9e6dd",
+    dim: "#a09b91",
+    up: "#e5726f",
+    down: "#3f9e6a",
+    button: "#1a1d1f",
+    buttonDisabled: "#15181a",
+    panel: "#101315",
+};
+const cardStyle = {
+    display: "flex",
+    flexDirection: "column",
+    flex: "0 0 auto",
+    width: "100%",
+    border: "1px solid " + COLORS.border,
+    borderRadius: 4,
+    overflow: "hidden",
+    boxSizing: "border-box",
+    background: COLORS.head,
+};
+const titleStyle = {
+    color: COLORS.title,
+    fontSize: 15,
+    fontWeight: 600,
+};
+const dimStyle = {
+    color: COLORS.dim,
+    fontSize: 12,
+    lineHeight: 1.6,
+};
+const inputStyle = {
+    width: 116,
+    padding: "4px 6px",
+    background: COLORS.panel,
+    color: COLORS.text,
+    border: "1px solid " + COLORS.border,
+    borderRadius: 3,
+    fontSize: 13,
+    boxSizing: "border-box",
+};
+const labelBoxStyle = {
+    display: "flex",
+    flexDirection: "column",
+    gap: 4,
+    minWidth: 128,
+    marginRight: 14,
+    marginBottom: 10,
+};
+const numberField = (label, hint, value, onChange, disabled) => ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("label", { style: labelBoxStyle, "aria-label": label, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.dim, fontSize: 12 }, children: label }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("input", { type: "number", step: "any", style: inputStyle, value: String(value), disabled: disabled, onChange: (event) => {
+                const next = Number(event.target.value);
+                // Cohtml 的数字输入在清空 / 只输入负号时会给出 NaN：先落成 0，避免把 NaN 写进计划。
+                onChange(isFinite(next) ? next : 0);
+            } }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.dim, fontSize: 11 }, children: hint })] }));
+const summaryCell = (label, value, tone) => ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
+        display: "flex",
+        flexDirection: "column",
+        gap: 3,
+        minWidth: 128,
+        marginRight: 18,
+        marginBottom: 8,
+    }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.dim, fontSize: 12 }, children: label }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: tone || COLORS.text, fontSize: 15, fontWeight: 600 }, children: value })] }, label));
+const BackstopPanel = ({ ext, onSavePlan }) => {
+    const enabled = num(ext?.backstopEnabled) > 0;
+    const [draftEnabled, setDraftEnabled] = react__WEBPACK_IMPORTED_MODULE_1__.useState(enabled);
+    const [trigger, setTrigger] = react__WEBPACK_IMPORTED_MODULE_1__.useState(ext?.backstopBuyTriggerPercent !== undefined ? num(ext.backstopBuyTriggerPercent) : 3);
+    const [dailyBuy, setDailyBuy] = react__WEBPACK_IMPORTED_MODULE_1__.useState(ext?.backstopDailyBuyBudget !== undefined ? num(ext.backstopDailyBuyBudget) : 5000000000);
+    const [maxHolding, setMaxHolding] = react__WEBPACK_IMPORTED_MODULE_1__.useState(ext?.backstopMaxHoldingPercent !== undefined ? num(ext.backstopMaxHoldingPercent) : 5);
+    const [takeProfit, setTakeProfit] = react__WEBPACK_IMPORTED_MODULE_1__.useState(ext?.backstopTakeProfitPercent !== undefined ? num(ext.backstopTakeProfitPercent) : 10);
+    const [dailySell, setDailySell] = react__WEBPACK_IMPORTED_MODULE_1__.useState(ext?.backstopDailySellBudget !== undefined ? num(ext.backstopDailySellBudget) : 2000000000);
+    // 引擎保存后会把新参数推回来：只在"已保存值"变化时回填，避免每个快照 tick 覆盖玩家正在编辑的输入。
+    react__WEBPACK_IMPORTED_MODULE_1__.useEffect(() => {
+        setDraftEnabled(num(ext?.backstopEnabled) > 0);
+        setTrigger(ext?.backstopBuyTriggerPercent !== undefined ? num(ext.backstopBuyTriggerPercent) : 3);
+        setDailyBuy(ext?.backstopDailyBuyBudget !== undefined ? num(ext.backstopDailyBuyBudget) : 5000000000);
+        setMaxHolding(ext?.backstopMaxHoldingPercent !== undefined ? num(ext.backstopMaxHoldingPercent) : 5);
+        setTakeProfit(ext?.backstopTakeProfitPercent !== undefined ? num(ext.backstopTakeProfitPercent) : 10);
+        setDailySell(ext?.backstopDailySellBudget !== undefined ? num(ext.backstopDailySellBudget) : 2000000000);
+    }, [
+        ext?.backstopEnabled,
+        ext?.backstopBuyTriggerPercent,
+        ext?.backstopDailyBuyBudget,
+        ext?.backstopMaxHoldingPercent,
+        ext?.backstopTakeProfitPercent,
+        ext?.backstopDailySellBudget,
+    ]);
+    const missing = !ext || !(num(ext.backstopCreditLimit) > 0);
+    const totalPnl = num(ext?.backstopTotalPnl);
+    const dayPnl = num(ext?.backstopDayPnl);
+    const holdings = ext?.backstopHoldings || [];
+    const holdingCount = num(ext?.backstopHoldingCount);
+    const notice = text(ext?.backstopNotice);
+    if (missing) {
+        return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 10, padding: 14 }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { style: titleStyle, children: "\u57CE\u5E02\u6258\u5E95\u57FA\u91D1" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { style: dimStyle, children: "\u5F53\u524D\u5B58\u6863\u8FD8\u6CA1\u6709\u6258\u5E95\u57FA\u91D1\u6570\u636E\u3002\u8BFB\u53D6\u6700\u65B0\u5B58\u6863\u540E\uFF0C\u57CE\u5E02\u4F1A\u83B7\u5F97 10000 \u4EBF\u4E13\u9879\u989D\u5EA6\uFF0C \u5C4A\u65F6\u53EF\u5728\u8FD9\u91CC\u67E5\u770B\u771F\u5B9E\u6301\u4ED3\u5E76\u5236\u5B9A\u4E70\u5356\u8BA1\u5212\u3002" })] }));
+    }
+    const statusColor = enabled ? COLORS.title : COLORS.dim;
+    const pnlColor = totalPnl > 0 ? COLORS.up : totalPnl < 0 ? COLORS.down : COLORS.text;
+    const dayColor = dayPnl > 0 ? COLORS.up : dayPnl < 0 ? COLORS.down : COLORS.text;
+    // 与 C# BackstopFundRules 的区间完全一致：先在界面挡住，避免"点了保存但没反应"。
+    let validationError = "";
+    if (!isFinite(trigger) || trigger < 1 || trigger > 20) {
+        validationError = "触发跌幅需在 1% ~ 20% 之间。";
+    }
+    else if (!isFinite(dailyBuy) || dailyBuy < 1000000 || dailyBuy > 200000000000) {
+        validationError = "单日买入预算需在 100 万 ~ 2000 亿之间。";
+    }
+    else if (!isFinite(maxHolding) || maxHolding < 0.5 || maxHolding > 10) {
+        validationError = "单只持仓上限需在 0.5% ~ 10% 之间。";
+    }
+    else if (!isFinite(takeProfit) || takeProfit < 2 || takeProfit > 100) {
+        validationError = "止盈线需在 2% ~ 100% 之间。";
+    }
+    else if (!isFinite(dailySell) || dailySell < 1000000 || dailySell > 200000000000) {
+        validationError = "单日卖出预算需在 100 万 ~ 2000 亿之间。";
+    }
+    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
+            display: "flex",
+            flexDirection: "column",
+            gap: 10,
+            padding: 12,
+            width: "100%",
+            boxSizing: "border-box",
+            color: COLORS.text,
+        }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { ...cardStyle }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            padding: "8px 12px",
+                            boxSizing: "border-box",
+                        }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { display: "flex", alignItems: "baseline", gap: 10 }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: titleStyle, children: "\u57CE\u5E02\u6258\u5E95\u57FA\u91D1" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: statusColor, fontSize: 12 }, children: enabled
+                                            ? "自动托底运行中"
+                                            : holdingCount > 0
+                                                ? "已暂停（持仓保留）"
+                                                : "待命（额度已就位）" })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.dim, fontSize: 12 }, children: "\u771F\u5B9E\u6301\u4ED3 \u00B7 \u6BCF\u65E5\u65E5\u7ED3\u81EA\u52A8\u6267\u884C" })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
+                            display: "flex",
+                            flexWrap: "wrap",
+                            padding: "8px 12px",
+                            borderTop: "1px solid #15181a",
+                            boxSizing: "border-box",
+                        }, children: [summaryCell("托底额度", money(num(ext?.backstopCreditLimit))), summaryCell("可用资金", money(num(ext?.backstopCash))), summaryCell("持仓市值", money(num(ext?.backstopHoldingsValue))), summaryCell("总资产", money(num(ext?.backstopTotalAsset))), summaryCell("累计盈亏", signedMoney(totalPnl), pnlColor), summaryCell("当日盈亏", signedMoney(dayPnl), dayColor), summaryCell("股息收入", money(num(ext?.backstopDividendCash))), summaryCell("印花税支出", money(num(ext?.backstopStampDutyPaid)))] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { style: {
+                            padding: "6px 12px",
+                            borderTop: "1px solid #15181a",
+                            color: COLORS.dim,
+                            fontSize: 12,
+                            lineHeight: 1.6,
+                        }, children: "\u989D\u5EA6\u4E3A\u5FAA\u73AF\u4F7F\u7528\uFF1A\u5356\u51FA\u56DE\u6B3E\u3001\u80A1\u606F\u4E0E\u5DF2\u5B9E\u73B0\u76C8\u4E8F\u90FD\u4F1A\u56DE\u5230\u53EF\u7528\u8D44\u91D1\u3002\u6258\u5E95\u53EA\u4E70\u771F\u5B9E\u80A1\u4EFD\uFF0C \u4E70\u5165\u4F1A\u5360\u7528\u603B\u80A1\u672C\u53EF\u4E70\u6C60\uFF0C\u4E5F\u4F1A\u63A8\u8FDB\u884C\u60C5\uFF1B\u5355\u53EA\u6210\u4EA4\u989D\u53D7\u6709\u6548\u6DF1\u5EA6\u7EA6\u675F\uFF0C\u4E0D\u4F1A\u4E00\u6B21\u6027\u6253\u7A7F\u4EF7\u683C\u3002" })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { ...cardStyle }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { padding: "8px 12px", display: "flex", alignItems: "center", gap: 12 }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: titleStyle, children: "\u6258\u5E95\u8BA1\u5212" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", onClick: () => setDraftEnabled(!draftEnabled), style: {
+                                    padding: "3px 10px",
+                                    background: draftEnabled ? "#2a2118" : COLORS.button,
+                                    color: draftEnabled ? COLORS.title : COLORS.dim,
+                                    border: "1px solid " + (draftEnabled ? COLORS.title : COLORS.border),
+                                    borderRadius: 3,
+                                    fontSize: 12,
+                                    cursor: "pointer",
+                                }, children: draftEnabled ? "已启用自动托底" : "已暂停自动托底" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.dim, fontSize: 12 }, children: "\u4FDD\u5B58\u540E\u5728\u4E0B\u4E00\u6E38\u620F\u65E5\u65E5\u7ED3\u6267\u884C" })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
+                            display: "flex",
+                            flexWrap: "wrap",
+                            padding: "10px 12px 2px",
+                            borderTop: "1px solid #15181a",
+                            boxSizing: "border-box",
+                        }, children: [numberField("触发跌幅（%）", "相对近 20 日最高收盘；达到才买入", trigger, setTrigger), numberField("单日买入预算（亿）", "全市场合计上限", Number((dailyBuy / 1e8).toFixed(4)), (value) => setDailyBuy(value * 1e8)), numberField("单只持仓上限（%）", "占总股本；托底不控股", maxHolding, setMaxHolding), numberField("止盈线（%）", "浮盈达到后分批卖出", takeProfit, setTakeProfit), numberField("单日卖出预算（亿）", "全市场合计上限", Number((dailySell / 1e8).toFixed(4)), (value) => setDailySell(value * 1e8))] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 12,
+                            padding: "4px 12px 12px",
+                            boxSizing: "border-box",
+                        }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", disabled: validationError !== "", onClick: () => {
+                                    if (validationError !== "") {
+                                        return;
+                                    }
+                                    onSavePlan(draftEnabled, trigger, dailyBuy, maxHolding, takeProfit, dailySell);
+                                }, style: {
+                                    padding: "5px 16px",
+                                    background: validationError === "" ? COLORS.button : COLORS.buttonDisabled,
+                                    color: validationError === "" ? COLORS.title : COLORS.dim,
+                                    border: "1px solid " + (validationError === "" ? COLORS.title : COLORS.border),
+                                    borderRadius: 3,
+                                    fontSize: 13,
+                                    cursor: validationError === "" ? "pointer" : "default",
+                                }, children: "\u4FDD\u5B58\u6258\u5E95\u8BA1\u5212" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: validationError !== "" ? COLORS.up : COLORS.dim, fontSize: 12 }, children: validationError !== ""
+                                    ? validationError
+                                    : "触发：全市场回撤达阈值时，优先接回撤最大的标的；止盈：单只浮盈达阈值后每次卖出 25%。" })] }), notice ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { style: {
+                            padding: "6px 12px",
+                            borderTop: "1px solid #15181a",
+                            color: COLORS.dim,
+                            fontSize: 12,
+                        }, children: notice })) : null] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { ...cardStyle }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            padding: "8px 12px",
+                        }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: titleStyle, children: "\u6301\u6709\u80A1\u7968" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.dim, fontSize: 12 }, children: holdingCount > holdings.length
+                                    ? "共 " + holdingCount + " 只，按市值仅显示前 " + holdings.length + " 只"
+                                    : "共 " + holdingCount + " 只" })] }), holdings.length === 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { style: {
+                            padding: "10px 12px",
+                            borderTop: "1px solid #15181a",
+                            color: COLORS.dim,
+                            fontSize: 13,
+                            lineHeight: 1.7,
+                        }, children: "\u6682\u65E0\u6301\u4ED3\u3002\u542F\u7528\u8BA1\u5212\u540E\uFF0C\u82E5\u4E2A\u80A1\u56DE\u64A4\u8FBE\u5230\u89E6\u53D1\u7EBF\uFF0C\u57FA\u91D1\u4F1A\u7528\u4E13\u9879\u989D\u5EA6\u5728\u65E5\u7ED3\u65F6\u771F\u5B9E\u4E70\u5165\uFF1B \u4E70\u5165\u7684\u80A1\u4EFD\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC\uFF0C\u5E76\u8BA1\u5165\u603B\u80A1\u672C\u53EF\u4E70\u6C60\u3002" })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { borderTop: "1px solid #15181a", overflowX: "auto" }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
+                                    display: "flex",
+                                    minWidth: 900,
+                                    padding: "5px 12px",
+                                    color: COLORS.dim,
+                                    fontSize: 12,
+                                    background: "#121517",
+                                }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 170 }, children: "\u80A1\u7968" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 100, textAlign: "right" }, children: "\u6301\u80A1" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 78, textAlign: "right" }, children: "\u6210\u672C" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 78, textAlign: "right" }, children: "\u73B0\u4EF7" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 110, textAlign: "right" }, children: "\u5E02\u503C" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 140, textAlign: "right" }, children: "\u76C8\u4E8F" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 90, textAlign: "right" }, children: "\u5360\u603B\u80A1\u672C" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 90, textAlign: "right" }, children: "\u4ED3\u4F4D" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 80, textAlign: "right" }, children: "\u9996\u4E70\u65E5" })] }), holdings.map((row) => {
+                                const pnl = num(row.backstopPnl);
+                                const rowColor = pnl > 0 ? COLORS.up : pnl < 0 ? COLORS.down : COLORS.text;
+                                return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
+                                        display: "flex",
+                                        minWidth: 900,
+                                        padding: "6px 12px",
+                                        borderTop: "1px solid #15181a",
+                                        fontSize: 13,
+                                        boxSizing: "border-box",
+                                    }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { style: { width: 170, overflow: "hidden", textOverflow: "ellipsis" }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.title }, children: text(row.backstopSymbol) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.dim, marginLeft: 6, fontSize: 12 }, children: text(row.backstopName) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 100, textAlign: "right" }, children: shares(row.backstopShares) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 78, textAlign: "right" }, children: price(row.backstopAvgCost) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 78, textAlign: "right" }, children: price(row.backstopPrice) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 110, textAlign: "right" }, children: money(row.backstopMarketValue) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { style: { width: 140, textAlign: "right", color: rowColor }, children: [signedMoney(pnl), " / ", percent(row.backstopPnlPercent)] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 90, textAlign: "right" }, children: plainPercent(row.backstopHeldPercent) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { width: 90, textAlign: "right" }, children: plainPercent(row.backstopWeightPercent) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { style: { width: 80, textAlign: "right", color: COLORS.dim }, children: ["D", Math.max(0, Math.round(num(row.backstopFirstBuyDay)))] })] }, row.backstopAssetId));
+                            })] }))] })] }));
+};
 
 
 /***/ }),
@@ -36022,10 +36299,10 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _AuctionQuoteSection__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./AuctionQuoteSection */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\AuctionQuoteSection.tsx");
 /* harmony import */ var _LoanApprovalSection__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./LoanApprovalSection */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\LoanApprovalSection.tsx");
 /* harmony import */ var _CitizenLoanBook__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./CitizenLoanBook */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\CitizenLoanBook.tsx");
-/* harmony import */ var _OptionChainPanel__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./OptionChainPanel */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\OptionChainPanel.tsx");
-/* harmony import */ var _EarningsPanel__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./EarningsPanel */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\EarningsPanel.tsx");
-/* harmony import */ var _IpoPanel__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./IpoPanel */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\IpoPanel.tsx");
-/* harmony import */ var _FundPanel__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./FundPanel */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\FundPanel.tsx");
+/* harmony import */ var _EarningsPanel__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./EarningsPanel */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\EarningsPanel.tsx");
+/* harmony import */ var _IpoPanel__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./IpoPanel */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\IpoPanel.tsx");
+/* harmony import */ var _FundPanel__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./FundPanel */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\FundPanel.tsx");
+/* harmony import */ var _BackstopPanel__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./BackstopPanel */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\BackstopPanel.tsx");
 /* harmony import */ var _DirectorSeatPanel__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./DirectorSeatPanel */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\DirectorSeatPanel.tsx");
 /* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! react-dom */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\citizen-ui\\node_modules\\react-dom\\index.js");
 /* harmony import */ var cs2_api__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! cs2/api */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\tools\\panel-measure\\cs2-api-stub.tsx");
@@ -36191,7 +36468,7 @@ const displayStatusMessage = (message) => {
 };
 const TAB_GROUPS = [
     { id: "trade", label: "交易", tabs: ["positions", "orders", "fills"] },
-    { id: "assets", label: "资产", tabs: ["account", "exchange", "bond", "options", "ipo", "fund"] },
+    { id: "assets", label: "资产", tabs: ["account", "exchange", "bond", "ipo", "fund", "backstop"] },
     { id: "strategy", label: "策略", tabs: ["toolbox", "director", "leaderboard"] },
     { id: "insights", label: "资讯", tabs: ["events", "earnings", "factors"] },
 ];
@@ -36270,15 +36547,6 @@ const featureGuideFor = (tab, snapshot, selectedAsset) => {
             unlock: `可转债需要有效日 K 与现金；当前 ${selectedAsset.symbol} 有 ${dailyCount} 根日 K。`,
         };
     }
-    if (tab === "options") {
-        const chains = snapshot.ext?.optionChain;
-        const hasQuote = Array.isArray(chains) && chains.length > 0;
-        return {
-            title: "期权",
-            summary: "期权用有限权利金获取方向或波动收益，到期现金交割，最大的单笔损失是已付权利金。",
-            unlock: hasQuote ? "当前已有期权报价，可按现金与单标的张数上限买入。" : "需已挂牌且未退市的股票；当前没有可显示的期权链。",
-        };
-    }
     if (tab === "ipo") {
         const issues = snapshot.ext?.ipo;
         const hasIssue = Array.isArray(issues) && issues.length > 0;
@@ -36297,6 +36565,16 @@ const featureGuideFor = (tab, snapshot, selectedAsset) => {
             unlock: hasFund
                 ? "可申购、赎回、开关外部申购或清盘；净值与费用全部由引擎结算。"
                 : "需交易所等级达到解锁线；成立时从账户现金出资 100 万–10 亿。",
+        };
+    }
+    if (tab === "backstop") {
+        const enabled = numberOf(snapshot.ext?.backstopEnabled, 0) !== 0;
+        return {
+            title: "城市托底基金",
+            summary: "以城市专项额度在二级市场真实买入股票托底：持仓占用总股本可买池，参与派息与并购换股；卖出回款回到可用资金。",
+            unlock: enabled
+                ? "自动托底已启用：每日日结按回撤阈值买入、按止盈线分批卖出；可在本页随时调整计划。"
+                : "额度已就位（默认 10000 亿）。设定触发跌幅与预算后保存并启用，下一游戏日收盘开始自动执行。",
         };
     }
     if (tab === "toolbox") {
@@ -36443,9 +36721,18 @@ const ExchangePanel = ({ onClose }) => {
     const [guideStep, setGuideStep] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(0);
     const [fundGuideOpen, setFundGuideOpen] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(false);
     const [fundGuideStep, setFundGuideStep] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(0);
+    // 引导显隐以持久化设置为准：面板挂载时绑定可能还是默认 false（C# 的初始值稍后才到），
+    // 只靠 useState 初值会让「已完成引导」的玩家每次打开面板都再次看到引导。
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+        if (onboardingCompleted) {
+            setGuideOpen(false);
+        }
+    }, [onboardingCompleted]);
     const [orderPending, setOrderPending] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(false);
     const [orderFeedback, setOrderFeedback] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
     const orderPendingRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+    // A009 审查（F3）：挂平仓竞价单的双击闸门（时间戳静默窗，见 submitCloseAuction）。
+    const closeAuctionGuardRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(0);
     const orderStatusBaselineRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(snapshot.statusMessage);
     (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
         if (!orderPending || snapshot.statusMessage === orderStatusBaselineRef.current) {
@@ -36731,11 +37018,17 @@ const ExchangePanel = ({ onClose }) => {
      */
     const [focusAssetId, setFocusAssetId] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)("");
     // 首次进入「资管」页自动弹出基金引导；跳过 / 完成后写设置，不再自动出现。
+    // 与主引导同口径：已完成时跟随设置立即收起，避免绑定初始值晚到导致常驻。
     (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
-        if (tab === "fund" && !fundOnboardingCompleted) {
-            setFundGuideStep(0);
-            setFundGuideOpen(true);
+        if (tab !== "fund") {
+            return;
         }
+        if (fundOnboardingCompleted) {
+            setFundGuideOpen(false);
+            return;
+        }
+        setFundGuideStep(0);
+        setFundGuideOpen(true);
     }, [tab, fundOnboardingCompleted]);
     /**
      * 平仓**两步确认**（玩家要求：不再一点平仓就清仓）。
@@ -37189,6 +37482,14 @@ const ExchangePanel = ({ onClose }) => {
         if (closable <= 0) {
             return;
         }
+        // A009 审查（F3）：双击防护（与 submitOrder 的 orderPendingRef 同源）。
+        // 快照刷新周期内双击会连发两张平仓竞价单：第二张靠 C# 冻结量重校验拒掉，
+        // 但会多刷一条拒绝文案；500ms 静默窗 + C# 侧校验双保险。
+        const now = Date.now();
+        if (now - closeAuctionGuardRef.current < 500) {
+            return;
+        }
+        closeAuctionGuardRef.current = now;
         const limitPrice = position.markPrice > 0 ? position.markPrice : 0;
         (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.placeCloseAuctionOrder)(position.id, closable, limitPrice);
     }, []);
@@ -37340,7 +37641,7 @@ const ExchangePanel = ({ onClose }) => {
                                                     ? translate("FinanceExchange.UI.FullScreen", "全屏")
                                                     : translate("FinanceExchange.UI.SmallWindowButton", "小窗") }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: `${exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].pauseButton} ${snapshot.isPaused ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].paused : ""}`, onClick: () => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setPaused)(!snapshot.isPaused), children: snapshot.isPaused
                                                     ? translate("FinanceExchange.UI.Resume", "恢复")
-                                                    : translate("FinanceExchange.UI.Pause", "暂停") }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].closeButton, onClick: onClose, children: translate("FinanceExchange.UI.Close", "关闭") })] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].topBarRow, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(IndexBar, { index: snapshot.marketIndex }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(FuturesIndexInline, { index: snapshot.futuresIndex })] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].body, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].colLeft, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].colLeftScroll, ref: leftColRef, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(ScrollArea, { contentClass: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].colLeftInner, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].selectorHead, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].kindSwitch, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: kind === "stock" ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].kindActive : "", onClick: () => setKind("stock"), children: translate("FinanceExchange.UI.Stocks", "股票") }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: kind === "futures" ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].kindActive : "", onClick: () => setKind("futures"), children: translate("FinanceExchange.UI.Futures", "期货") })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].selectorCount, children: ["\u5171 ", snapshot.assets.length, " \u4E2A \u00B7 \u80A1\u7968 ", stockCount, " \u00B7 \u671F\u8D27", " ", futuresCount] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].assetSearch, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].assetSearchIcon, "aria-hidden": "true", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("circle", { cx: "7", cy: "7", r: "4.5", stroke: "currentColor", strokeWidth: "1.5" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("path", { d: "M10.4 10.4 L14 14", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })] }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("input", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].assetSearchInput, type: "text", value: assetQuery, placeholder: "\u641C\u7D22\u540D\u79F0 / \u4EE3\u7801 / ID", "aria-label": "\u641C\u7D22\u6807\u7684", onChange: (event) => {
+                                                    : translate("FinanceExchange.UI.Pause", "暂停") }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].closeButton, onClick: onClose, children: translate("FinanceExchange.UI.Close", "关闭") })] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].topBarRow, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(IndexBar, { index: snapshot.marketIndex }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(FuturesIndexInline, { index: snapshot.futuresIndex })] })] }), numberOf(snapshot.ext?.saveSuspended, 0) !== 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].buildingWarning, role: "alert", children: "\u672C\u57CE\u5E02\u81EA\u52A8\u5B58\u6863\u5DF2\u6682\u505C\uFF1A\u4E0A\u6B21\u8BFB\u53D6\u5B58\u6863\u5931\u8D25\uFF0C\u4E3A\u4FDD\u62A4\u539F\u6587\u4EF6\u5DF2\u505C\u6B62\u5199\u5165\u3002 \u5F53\u524D\u8FDB\u5EA6\u4E0D\u4F1A\u88AB\u4FDD\u5B58\uFF0C\u8BF7\u4FEE\u590D\u6216\u79FB\u9664\u635F\u574F\u7684\u5B58\u6863\u540E\u91CD\u65B0\u8FDB\u5165\u672C\u57CE\u5E02\u6062\u590D\u3002" })) : null, (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].body, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].colLeft, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].colLeftScroll, ref: leftColRef, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(ScrollArea, { contentClass: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].colLeftInner, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].selectorHead, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].kindSwitch, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: kind === "stock" ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].kindActive : "", onClick: () => setKind("stock"), children: translate("FinanceExchange.UI.Stocks", "股票") }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: kind === "futures" ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].kindActive : "", onClick: () => setKind("futures"), children: translate("FinanceExchange.UI.Futures", "期货") })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].selectorCount, children: ["\u5171 ", snapshot.assets.length, " \u4E2A \u00B7 \u80A1\u7968 ", stockCount, " \u00B7 \u671F\u8D27", " ", futuresCount] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].assetSearch, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].assetSearchIcon, "aria-hidden": "true", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("circle", { cx: "7", cy: "7", r: "4.5", stroke: "currentColor", strokeWidth: "1.5" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("path", { d: "M10.4 10.4 L14 14", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })] }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("input", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].assetSearchInput, type: "text", value: assetQuery, placeholder: "\u641C\u7D22\u540D\u79F0 / \u4EE3\u7801 / ID", "aria-label": "\u641C\u7D22\u6807\u7684", onChange: (event) => {
                                                             setAssetQuery(event.target.value);
                                                             clearOrderFeedback();
                                                         } }), assetQuery.length > 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].assetSearchClear, onClick: () => setAssetQuery(""), children: "\u6E05\u9664" })) : null] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].assetResultCount, children: normalizedAssetQuery
@@ -37428,24 +37729,25 @@ const ExchangePanel = ({ onClose }) => {
                                                                         translate("FinanceExchange.UI.Waiting", "等待市场数据") })] })] })), tab === "exchange" && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].tabPanel, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(BuildingCenterBlock, { data: buildingCenter, onRescan: () => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.buildingCenterRescan)() }), hasSettlementFields(snapshot) && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(SettlementPanel, { enabled: snapshot.settlementEnabled === true, daysUntilNext: numberOf(snapshot.settlementDaysUntilNext, -1), estimateCount: numberOf(snapshot.settlementEstimateCount, 0), estimateNotional: numberOf(snapshot.settlementEstimateNotional, 0), pendingCount: numberOf(snapshot.settlementPendingCount, 0), records: safeSettlementRecords(snapshot.settlementRecords) })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(ExchangeProgressPanel, { exchange: snapshot.exchange, translate: translate }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(PolicyImpactPanel, { rows: snapshot.ext?.policyImpact }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(ConcentrationPanel, { assets: snapshot.assets }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(InstitutionsPanel, { rows: snapshot.institutions }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(CapitalActionPanel, { positions: positionsWithFinance, assets: snapshot.assets, status: snapshot.ext?.lastCapitalActionStatus }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(DividendPanel, { rows: snapshot.ext?.dividends }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(MergerArbitragePanel, { rows: snapshot.ext?.mergerArbitrage })] })), tab === "bond" && (
                                                 // 城投债（纯债）在上、可转债（债+股）在下：同一页签里比较"持债还是持转债"，
                                                 // 这也是 CONVERTIBLE-BOND-DESIGN.md §七 的口径（做子页签，不新开页签）。
-                                                (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 10 }, children: [hasBondFields(snapshot) ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(BondPanel, { active: snapshot.cityBond.active === true, issueTotal: numberOf(snapshot.cityBond.issueTotal, 0), playerHolding: numberOf(snapshot.cityBond.playerHolding, 0), couponPercent: numberOf(snapshot.cityBond.couponPercent, 0), issueDay: numberOf(snapshot.cityBond.issueDay, -1), maturityDay: numberOf(snapshot.cityBond.maturityDay, -1), pricePercent: numberOf(snapshot.bondPricePercent, 0), yieldPercent: numberOf(snapshot.bondYieldPercent, 0), daysToMaturity: numberOf(snapshot.bondDaysToMaturity, -1), issueCap: numberOf(snapshot.bondIssueCap, 0), citizenHolding: snapshot.cityBond.citizenHolding ?? 0, citizenCouponPaid: snapshot.cityBond.citizenCouponPaid ?? 0, citizenFlow: snapshot.bondCitizenFlow ?? 0, revision: snapshot.revision, lastStatus: snapshot.lastBondOperationStatus, lastAmount: snapshot.lastBondOperationAmount, onIssue: (amount) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.bondIssue)(amount), onBuy: (amount) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.bondBuy)(amount), onSell: (amount) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.bondSell)(amount) })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].tabPanel, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].emptyState, children: "\u503A\u5238\u6570\u636E\u6682\u4E0D\u53EF\u7528\uFF08\u65E7\u7248\u6570\u636E\uFF09" }) })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(exchange_ConvertibleBondPanel__WEBPACK_IMPORTED_MODULE_20__.ConvertibleBondPanel, { rows: snapshot.ext?.convertibleBonds, availableCash: numberOf(snapshot.account?.cash, 0), onBuy: (assetId, faceValue) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.buyConvertibleBond)(assetId, faceValue), onConvert: (assetId, faceValue) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.convertBond)(assetId, faceValue) })] })), tab === "options" && (
-                                                // 期权链（0.6.9 之后的新玩法）：数据在契约 B 的 ext.optionChain。
-                                                // 规则层（OptionRules.cs）已就绪，快照 writer 接入前整页是空态说明。
-                                                (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_OptionChainPanel__WEBPACK_IMPORTED_MODULE_5__.OptionChainPanel, { chains: snapshot.ext?.optionChain, availableCash: numberOf(snapshot.account?.cash, 0), positions: snapshot.ext?.options, premiumIn: snapshot.ext?.optionTotalPremiumIn, payoutOut: snapshot.ext?.optionTotalPayoutOut, shortfall: snapshot.ext?.optionShortfall, onBuy: (assetId, strikeIndex, isCall, contracts) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.buyOption)(assetId, strikeIndex, isCall, contracts), onClose: (assetId, strike, isCall, contracts) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.closeOption)(assetId, strike, isCall, contracts) })), tab === "ipo" && (
+                                                (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 10 }, children: [hasBondFields(snapshot) ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(BondPanel, { active: snapshot.cityBond.active === true, issueTotal: numberOf(snapshot.cityBond.issueTotal, 0), playerHolding: numberOf(snapshot.cityBond.playerHolding, 0), couponPercent: numberOf(snapshot.cityBond.couponPercent, 0), issueDay: numberOf(snapshot.cityBond.issueDay, -1), maturityDay: numberOf(snapshot.cityBond.maturityDay, -1), pricePercent: numberOf(snapshot.bondPricePercent, 0), yieldPercent: numberOf(snapshot.bondYieldPercent, 0), daysToMaturity: numberOf(snapshot.bondDaysToMaturity, -1), issueCap: numberOf(snapshot.bondIssueCap, 0), citizenHolding: snapshot.cityBond.citizenHolding ?? 0, citizenCouponPaid: snapshot.cityBond.citizenCouponPaid ?? 0, citizenFlow: snapshot.bondCitizenFlow ?? 0, revision: snapshot.revision, lastStatus: snapshot.lastBondOperationStatus, lastAmount: snapshot.lastBondOperationAmount, onIssue: (amount) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.bondIssue)(amount), onBuy: (amount) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.bondBuy)(amount), onSell: (amount) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.bondSell)(amount) })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].tabPanel, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].emptyState, children: "\u503A\u5238\u6570\u636E\u6682\u4E0D\u53EF\u7528\uFF08\u65E7\u7248\u6570\u636E\uFF09" }) })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(exchange_ConvertibleBondPanel__WEBPACK_IMPORTED_MODULE_20__.ConvertibleBondPanel, { rows: snapshot.ext?.convertibleBonds, availableCash: numberOf(snapshot.account?.cash, 0), onBuy: (assetId, faceValue) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.buyConvertibleBond)(assetId, faceValue), onConvert: (assetId, faceValue) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.convertBond)(assetId, faceValue) })] })), tab === "ipo" && (
                                                 // 打新（一级市场）：数据在契约 B 的 ext.ipo（**一个数组两种行**：
                                                 // ipoSigns === 0 是招股、> 0 是我的申购，界面自己过滤成两张表）。
                                                 // 超购倍数 / 中签率 / 破发风险 / 预计首日 / 剩余天数全部由 C# IpoRules 算好，界面只显示。
                                                 // 盈亏是纯算术（现价 − 发行价）× 中签股数，现价从 assets 里查（查不到就不显示）。
-                                                (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_IpoPanel__WEBPACK_IMPORTED_MODULE_7__.IpoPanel, { rows: snapshot.ext?.ipo, availableCash: numberOf(snapshot.account?.cash, 0), priceOf: ipoPriceOf, onSubscribe: (assetId, shareCount) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.subscribeIpo)(assetId, shareCount) })), tab === "fund" && (
+                                                (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_IpoPanel__WEBPACK_IMPORTED_MODULE_6__.IpoPanel, { rows: snapshot.ext?.ipo, availableCash: numberOf(snapshot.account?.cash, 0), priceOf: ipoPriceOf, onSubscribe: (assetId, shareCount) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.subscribeIpo)(assetId, shareCount) })), tab === "fund" && (
                                                 // 基金经理（轻量版）：数据在契约 B 的 ext.funds（4 个元信息键 + 每只基金一行）。
                                                 // 净值 / 费用 / 盈亏全部由 C# FundRules 算好，界面只显示不复算；
                                                 // 所有操作走单字符串打包触发器（布尔写 0/1），不向 Cohtml 传裸布尔。
-                                                (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_FundPanel__WEBPACK_IMPORTED_MODULE_8__.FundPanel, { rows: snapshot.ext?.funds, level: numberOf(snapshot.exchange?.level, 0), unlocked: numberOf(snapshot.exchange?.level, 0) >=
-                                                        numberOf(snapshot.ext?.fundUnlockLevel, 3), unlockLevel: numberOf(snapshot.ext?.fundUnlockLevel, 3), limit: numberOf(snapshot.ext?.fundLimit, 3), poolAvailable: numberOf(snapshot.ext?.fundPoolAvailable, 0) !== 0, availableCash: numberOf(snapshot.account?.cash, 0), onCreate: (name, strategy, seed, mgmtPercent) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.createFund)(name, strategy, seed, mgmtPercent), onSubscribe: (fundId, amount) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.subscribeFund)(fundId, amount), onRedeem: (fundId, amount) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.redeemFund)(fundId, amount), onToggleOpen: (fundId, open) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setFundOpen)(fundId, open), onClose: (fundId) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.closeFund)(fundId), onReplayGuide: replayFundGuide })), tab === "toolbox" && (
+                                                (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_FundPanel__WEBPACK_IMPORTED_MODULE_7__.FundPanel, { rows: snapshot.ext?.funds, level: numberOf(snapshot.exchange?.level, 0), unlocked: numberOf(snapshot.exchange?.level, 0) >=
+                                                        numberOf(snapshot.ext?.fundUnlockLevel, 3), unlockLevel: numberOf(snapshot.ext?.fundUnlockLevel, 3), limit: numberOf(snapshot.ext?.fundLimit, 3), poolAvailable: numberOf(snapshot.ext?.fundPoolAvailable, 0) !== 0, availableCash: numberOf(snapshot.account?.cash, 0), onCreate: (name, strategy, seed, mgmtPercent) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.createFund)(name, strategy, seed, mgmtPercent), onSubscribe: (fundId, amount) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.subscribeFund)(fundId, amount), onRedeem: (fundId, amount) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.redeemFund)(fundId, amount), onToggleOpen: (fundId, open) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setFundOpen)(fundId, open), onClose: (fundId) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.closeFund)(fundId), onReplayGuide: replayFundGuide })), tab === "backstop" && (
+                                                // 城市托底基金（真实持仓）：数据在 ext.backstop*。
+                                                // 金额 / 盈亏 / 持仓占比全部由 C# 算好；保存计划走单字符串触发器，
+                                                // 参数含义与 C# BackstopFundRules 的区间校验逐项一致。
+                                                (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_BackstopPanel__WEBPACK_IMPORTED_MODULE_8__.BackstopPanel, { ext: snapshot.ext, onSavePlan: (enabled, triggerPercent, dailyBuyBudget, maxHoldingPercent, takeProfitPercent, dailySellBudget) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setBackstopPlan)(enabled, triggerPercent, dailyBuyBudget, maxHoldingPercent, takeProfitPercent, dailySellBudget) })), tab === "toolbox" && (
                                                 // 进阶（第二批玩法 B/C/D，A 见「席位」页签）：四件事都是"仓位大了以后怎么办"。
                                                 // 全部数据走契约 B 的 ext.sellPlans / ext.blockTrades / ext.dip，
                                                 // 折价率 / 预计天数 / 均价 / 跳过原因一律直读 C#，界面只做纯算术与展示。
-                                                (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 10 }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(exchange_AdvancedPanels__WEBPACK_IMPORTED_MODULE_19__.SellPlansPanel, { plans: snapshot.ext?.sellPlans, onSet: (assetId, targetShares, dayCapPercent) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setSellPlan)(assetId, targetShares, dayCapPercent), onCancel: (assetId) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.cancelSellPlan)(assetId) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(exchange_AdvancedPanels__WEBPACK_IMPORTED_MODULE_19__.BlockTradesPanel, { rows: snapshot.ext?.blockTrades, onAccept: (assetId) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.acceptBlockTrade)(assetId) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(exchange_AdvancedPanels__WEBPACK_IMPORTED_MODULE_19__.DipPlanPanel, { dip: snapshot.ext?.dip, onSet: (assetId, amountPerCycle) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setDipPlan)(assetId, amountPerCycle) })] })), tab === "director" && (
+                                                (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 10 }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(exchange_AdvancedPanels__WEBPACK_IMPORTED_MODULE_19__.SellPlansPanel, { plans: snapshot.ext?.sellPlans, onSet: (assetId, targetShares, dayCapPercent) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setSellPlan)(assetId, targetShares, dayCapPercent), onCancel: (assetId) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.cancelSellPlan)(assetId) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(exchange_AdvancedPanels__WEBPACK_IMPORTED_MODULE_19__.BlockTradesPanel, { rows: snapshot.ext?.blockTrades, onAccept: (assetId) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.acceptBlockTrade)(assetId) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(exchange_AdvancedPanels__WEBPACK_IMPORTED_MODULE_19__.DipPlanPanel, { dip: snapshot.ext?.dip, onSet: (assetId, amountPerCycle, mode) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setDipPlan)(assetId, amountPerCycle, mode) })] })), tab === "director" && (
                                                 // 董事席位（玩法 A）：数据在契约 B 的 ext.directorSeats。
                                                 // 阈值 / 配额 / 冷却全部由 C# DirectorSeatRules 算好，界面只显示。
                                                 // 已持天数 = currentDay − seatDay（纯算术，不新增快照键）。
@@ -37455,7 +37757,7 @@ const ExchangePanel = ({ onClose }) => {
                                                     currentDay: numberOf(snapshot.ext?.currentDay, 0) })), tab === "earnings" && (
                                                 // 季度财报（0.7.0 之后的新玩法）：数据在契约 B 的 ext.earnings / ext.earningsGuidance。
                                                 // 超预期 / P/E / 估值锚全部由 C# EarningsRules 算好，界面只显示不复算。
-                                                (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_EarningsPanel__WEBPACK_IMPORTED_MODULE_6__.EarningsPanel, { records: snapshot.ext?.earnings, guidance: snapshot.ext?.earningsGuidance })), tab === "leaderboard" && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(LeaderboardPanel, { enabled: snapshot.leaderboardEnabled === true, keepDays: numberOf(snapshot.leaderboardKeepDays, 10), changePercent: numberOf(snapshot.leaderboardChangePercent, 7), turnoverPercent: numberOf(snapshot.leaderboardTurnoverPercent, 20), rows: Array.isArray(snapshot.leaderboard) ? snapshot.leaderboard : [] })), tab === "events" && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(MarketEventPanel, { mode: snapshot.marketEventMode, events: safeMarketEvents(snapshot.marketEvents), options: safeMarketEventOptions(snapshot.marketEventOptions), assets: snapshot.assets, onSetMode: (mode) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setMarketEventMode)(mode), onTrigger: (eventId, targetAssetId) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.triggerMarketEvent)(eventId, targetAssetId), onTriggerMarketWide: () => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.triggerMarketWideEvent)() })), tab === "factors" && (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(FactorsGrid, { factors: snapshot.factors })] }, tab) })] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].orderBar, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].orderMain, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].orderControls, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].sideSwitch, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: side === "long" ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].buyActive : "", onClick: () => {
+                                                (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_EarningsPanel__WEBPACK_IMPORTED_MODULE_5__.EarningsPanel, { records: snapshot.ext?.earnings, guidance: snapshot.ext?.earningsGuidance })), tab === "leaderboard" && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(LeaderboardPanel, { enabled: snapshot.leaderboardEnabled === true, keepDays: numberOf(snapshot.leaderboardKeepDays, 10), changePercent: numberOf(snapshot.leaderboardChangePercent, 7), turnoverPercent: numberOf(snapshot.leaderboardTurnoverPercent, 20), rows: Array.isArray(snapshot.leaderboard) ? snapshot.leaderboard : [] })), tab === "events" && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(MarketEventPanel, { mode: snapshot.marketEventMode, events: safeMarketEvents(snapshot.marketEvents), options: safeMarketEventOptions(snapshot.marketEventOptions), assets: snapshot.assets, onSetMode: (mode) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setMarketEventMode)(mode), onTrigger: (eventId, targetAssetId) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.triggerMarketEvent)(eventId, targetAssetId), onTriggerMarketWide: () => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.triggerMarketWideEvent)() })), tab === "factors" && (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(FactorsGrid, { factors: snapshot.factors })] }, tab) })] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].orderBar, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].orderMain, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].orderControls, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].sideSwitch, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: side === "long" ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].buyActive : "", onClick: () => {
                                                         clearOrderFeedback();
                                                         setSide("long");
                                                     }, children: "\u4E70\u5165\u00B7\u5F00\u591A" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: side === "short" ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].sellActive : "", onClick: () => {
@@ -38155,6 +38457,15 @@ const ratioToQuantity = (ratio, maximum, minimum = 1, linear = false) => {
 const DragSlider = ({ value, maximum, step, minimum, scale, onChange, valueClass, label, formatValue, onCommit, }) => {
     const trackRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
     const [dragging, setDragging] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(false);
+    // A009 审查（F1）：stopDrag 挂在 window 上，其闭包捕获的是 effect 建立那帧的
+    // value（mousedown 位置）——拖动中 mousemove 更新的值不会进闭包，旧实现
+    // 松手提交的是按下点的值而非终点值（显示 A、生效 B）。
+    // latest ref：监听器零重挂，mouseup 时读最新值（事件必然在下一次渲染的
+    // effect 同步之后，读到的一定是终点值）。
+    const latestValueRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(value);
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+        latestValueRef.current = value;
+    }, [value]);
     // 下限默认 1（与旧实现一致）；平仓传入 0。刻度默认对数（与旧实现一致）。
     const minValue = clampNumber(minimum ?? 1, 0, maximum);
     const linear = scale === "linear";
@@ -38174,9 +38485,10 @@ const DragSlider = ({ value, maximum, step, minimum, scale, onChange, valueClass
     };
     const stopDrag = () => {
         setDragging(false);
-        // 只在松手时提交一次（未传 onCommit 时行为与以前完全一致）
+        // 只在松手时提交一次（未传 onCommit 时行为与以前完全一致）；
+        // 值读 latest ref（见组件头注释 F1：旧闭包会提交按下点值）。
         if (onCommit) {
-            onCommit(value);
+            onCommit(latestValueRef.current);
         }
     };
     (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
@@ -39064,7 +39376,15 @@ const BankPanel = (allProps) => {
     const statusAmount = statusText && typeof lastAmount === "number" && Number.isFinite(lastAmount) && lastAmount > 0
         ? `：${formatMoney(lastAmount)}`
         : "";
-    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].tabPanel, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("section", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankSection, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].blockHead, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].blockTitle, children: "\u5E02\u94F6\u884C" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].blockSub, children: "\u5B58\u6B3E\u6709\u606F \u00B7 \u501F\u6B3E\u8BA1\u606F \u00B7 \u989D\u5EA6\u968F\u4FE1\u8A89\u589E\u957F" })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: `${exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].accountGrid} ${exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankOverview}`, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u5B58\u6B3E" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("strong", { children: formatMoney(bank.deposit) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u501F\u6B3E" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("strong", { className: bank.loan > 0 ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].down : "", children: formatMoney(bank.loan) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u5269\u4F59\u6388\u4FE1" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("strong", { children: formatMoney(availableCredit) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u903E\u671F\u5929\u6570" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("strong", { className: bank.overdueDays > 0 ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].riskWarn : "", children: [bank.overdueDays, " \u5929"] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u5B58\u6B3E\u5229\u7387\uFF08\u5E74\u5316\uFF09" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("strong", { children: (0,shared_format__WEBPACK_IMPORTED_MODULE_26__.formatPercentFixed)(depositRatePercent) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u501F\u6B3E\u5229\u7387\uFF08\u5E74\u5316\uFF09" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("strong", { children: (0,shared_format__WEBPACK_IMPORTED_MODULE_26__.formatPercentFixed)(loanRatePercent) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u57CE\u5E02\u4FE1\u8A89" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("strong", { children: [creditPoints.toFixed(1), " \u5206"] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u7D2F\u8BA1\u5229\u606F\uFF08\u6536/\u4ED8\uFF09" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("strong", { children: [formatMoney(bank.totalInterestEarned), " / ", formatMoney(bank.totalInterestPaid)] })] })] }), typeof citizenLoanRatePercent === "number" && typeof citizenLoanTermDays === "number" && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankRateRows, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankRateRow, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(DragSlider, { value: rateDraft ?? citizenLoanRatePercent, maximum: 50, step: 0.5, label: "\u5E02\u6C11\u8D37\u6B3E\u5229\u7387", onChange: (next) => setRateDraft(clampNumber(next, 0, 50)), onCommit: (next) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setLoanRate)(clampNumber(next, 0, 50)) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankRateValue, children: [(rateDraft ?? citizenLoanRatePercent).toFixed(1), "%"] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankRateRow, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(DragSlider, { value: termDraft ?? citizenLoanTermDays, maximum: 720, step: 1, label: "\u671F\u9650", onChange: (next) => setTermDraft(Math.round(clampNumber(next, 7, 720))), onCommit: (next) => (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setLoanTerm)(Math.round(clampNumber(next, 7, 720))) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankRateValue, children: [termDraft ?? citizenLoanTermDays, " \u5929"] })] })] })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankOpsRow, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankAmountRow, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(DragSlider, { value: safeAmount, maximum: BANK_AMOUNT_MAX, step: BANK_AMOUNT_STEP, onChange: setAmount, label: "\u91D1\u989D", formatValue: (value) => formatMoney(value) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankLimitHint, children: ["\u6700\u591A\u53EF\u501F ", formatMoney(Math.max(0, availableCredit)), noCredit ? " · 当前无可用授信额度（额度 = 市财政 × 系数 × 信誉）" : ""] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankQuickRow, children: [BANK_QUICK_AMOUNTS.map((quick) => ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].ratioButton, onClick: () => setAmount(quick.value), children: quick.label }, quick.value))), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].ratioButton, onClick: () => setAmount(BANK_AMOUNT_DEFAULT), children: "\u91CD\u7F6E" })] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].accountActions, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { onClick: () => onDeposit(safeAmount), children: "\u5B58\u6B3E" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { onClick: () => onWithdraw(safeAmount), children: "\u53D6\u6B3E" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: noCredit ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankActionBlocked : "", onClick: () => {
+    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].tabPanel, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("section", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankSection, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].blockHead, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].blockTitle, children: "\u5E02\u94F6\u884C" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].blockSub, children: "\u5B58\u6B3E\u6709\u606F \u00B7 \u501F\u6B3E\u8BA1\u606F \u00B7 \u989D\u5EA6\u968F\u4FE1\u8A89\u589E\u957F" })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: `${exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].accountGrid} ${exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankOverview}`, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u5B58\u6B3E" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("strong", { children: formatMoney(bank.deposit) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u501F\u6B3E" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("strong", { className: bank.loan > 0 ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].down : "", children: formatMoney(bank.loan) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u5269\u4F59\u6388\u4FE1" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("strong", { children: formatMoney(availableCredit) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u903E\u671F\u5929\u6570" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("strong", { className: bank.overdueDays > 0 ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].riskWarn : "", children: [bank.overdueDays, " \u5929"] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u5B58\u6B3E\u5229\u7387\uFF08\u5E74\u5316\uFF09" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("strong", { children: (0,shared_format__WEBPACK_IMPORTED_MODULE_26__.formatPercentFixed)(depositRatePercent) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u501F\u6B3E\u5229\u7387\uFF08\u5E74\u5316\uFF09" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("strong", { children: (0,shared_format__WEBPACK_IMPORTED_MODULE_26__.formatPercentFixed)(loanRatePercent) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u57CE\u5E02\u4FE1\u8A89" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("strong", { children: [creditPoints.toFixed(1), " \u5206"] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].smallStat, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "\u7D2F\u8BA1\u5229\u606F\uFF08\u6536/\u4ED8\uFF09" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("strong", { children: [formatMoney(bank.totalInterestEarned), " / ", formatMoney(bank.totalInterestPaid)] })] })] }), typeof citizenLoanRatePercent === "number" && typeof citizenLoanTermDays === "number" && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankRateRows, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankRateRow, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(DragSlider, { value: rateDraft ?? citizenLoanRatePercent, maximum: 50, step: 0.5, label: "\u5E02\u6C11\u8D37\u6B3E\u5229\u7387", onChange: (next) => setRateDraft(clampNumber(next, 0, 50)), onCommit: (next) => {
+                                        (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setLoanRate)(clampNumber(next, 0, 50));
+                                        // A009 审查（F2）：提交后清除 draft，显示交还快照真值 ——
+                                        // 旧实现 draft 一旦设置永不清除，引擎夹取后的真实值再也不会上屏。
+                                        setRateDraft(null);
+                                    } }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankRateValue, children: [(rateDraft ?? citizenLoanRatePercent).toFixed(1), "%"] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankRateRow, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(DragSlider, { value: termDraft ?? citizenLoanTermDays, maximum: 720, step: 1, label: "\u671F\u9650", onChange: (next) => setTermDraft(Math.round(clampNumber(next, 7, 720))), onCommit: (next) => {
+                                        (0,exchange_bindings__WEBPACK_IMPORTED_MODULE_14__.setLoanTerm)(Math.round(clampNumber(next, 7, 720)));
+                                        setTermDraft(null);
+                                    } }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankRateValue, children: [termDraft ?? citizenLoanTermDays, " \u5929"] })] })] })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankOpsRow, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankAmountRow, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(DragSlider, { value: safeAmount, maximum: BANK_AMOUNT_MAX, step: BANK_AMOUNT_STEP, onChange: setAmount, label: "\u91D1\u989D", formatValue: (value) => formatMoney(value) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankLimitHint, children: ["\u6700\u591A\u53EF\u501F ", formatMoney(Math.max(0, availableCredit)), noCredit ? " · 当前无可用授信额度（额度 = 市财政 × 系数 × 信誉）" : ""] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankQuickRow, children: [BANK_QUICK_AMOUNTS.map((quick) => ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].ratioButton, onClick: () => setAmount(quick.value), children: quick.label }, quick.value))), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].ratioButton, onClick: () => setAmount(BANK_AMOUNT_DEFAULT), children: "\u91CD\u7F6E" })] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].accountActions, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { onClick: () => onDeposit(safeAmount), children: "\u5B58\u6B3E" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { onClick: () => onWithdraw(safeAmount), children: "\u53D6\u6B3E" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: noCredit ? exchange_styles_css__WEBPACK_IMPORTED_MODULE_23__["default"].bankActionBlocked : "", onClick: () => {
                                 if (noCredit) {
                                     return;
                                 }
@@ -39129,8 +39449,6 @@ const tabLabel = (tab, translate) => {
             return translate("FinanceExchange.UI.ExchangeLevel", "交易所");
         case "bond":
             return translate("FinanceExchange.UI.Bond", "债券");
-        case "options":
-            return translate("FinanceExchange.UI.Options", "期权");
         case "ipo":
             return translate("FinanceExchange.UI.Ipo", "打新");
         case "earnings":
@@ -39145,6 +39463,8 @@ const tabLabel = (tab, translate) => {
             return translate("FinanceExchange.UI.Events", "事件");
         case "fund":
             return translate("FinanceExchange.UI.Fund", "资管");
+        case "backstop":
+            return translate("FinanceExchange.UI.Backstop", "托底");
         case "factors":
             return translate("FinanceExchange.UI.Factors", "城市因子");
         default:
@@ -39850,6 +40170,9 @@ const FundCard = ({ row, availableCash, poolAvailable, onSubscribe, onRedeem, on
     const [flow, setFlow] = react__WEBPACK_IMPORTED_MODULE_1__.useState("10000");
     const [closing, setClosing] = react__WEBPACK_IMPORTED_MODULE_1__.useState(false);
     const cancelRef = react__WEBPACK_IMPORTED_MODULE_1__.useRef(null);
+    // A009 审查（F3）：申购 / 赎回双击闸门 —— 快照刷新周期内双击会真实双发
+    //（两笔都付得起时 C# 只能照单全收），500ms 静默窗与主下单票 orderPendingRef 同源。
+    const submitGuardRef = react__WEBPACK_IMPORTED_MODULE_1__.useRef(0);
     const fundId = text(row.fundId);
     const closed = num(row.fundClosed) !== 0;
     const open = num(row.fundOpen) !== 0;
@@ -39930,13 +40253,25 @@ const FundCard = ({ row, availableCash, poolAvailable, onSubscribe, onRedeem, on
                                     background: COLORS.head,
                                     color: COLORS.dim,
                                 }, children: slice.symbol + " " + slice.weight.toFixed(1) + "%" }, slice.symbol))), basket.length === 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...dimStyle, flex: "0 0 auto" }, children: "首次结算后生成策略权重。" })) : null] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { style: { ...dimStyle, paddingTop: 6, display: "block" }, children: "规模越大，调仓冲击成本越高：基础 0.1%，最高 0.3% / 次。" })] }), text(row.fundNotice) ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { style: { ...rowStyle, color: COLORS.faint, fontSize: 14 }, title: text(row.fundNotice), children: text(row.fundNotice) })) : null, !closed ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { ...rowStyle, gap: 8, flexWrap: "wrap" }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("input", { style: { ...inputStyle, flex: "1 1 120px" }, value: flow, onChange: (event) => setFlow(event.target.value), title: "\u7533\u8D2D / \u8D4E\u56DE\u91D1\u989D\uFF08\u5143\uFF09\uFF0C\u5355\u6B21\u4E0D\u4F4E\u4E8E 1 \u4E07", "aria-label": "\u7533\u8D2D / \u8D4E\u56DE\u91D1\u989D\uFF08\u5143\uFF09" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { style: buttonStyle(canSubscribe), disabled: !canSubscribe, onClick: () => {
-                            if (canSubscribe) {
-                                onSubscribe(fundId, amount);
+                            if (!canSubscribe) {
+                                return;
                             }
+                            const now = Date.now();
+                            if (now - submitGuardRef.current < 500) {
+                                return;
+                            }
+                            submitGuardRef.current = now;
+                            onSubscribe(fundId, amount);
                         }, title: canSubscribe ? "从账户现金申购该基金" : "账户现金不足或金额低于 1 万", children: "申购" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { style: buttonStyle(canRedeem), disabled: !canRedeem, onClick: () => {
-                            if (canRedeem) {
-                                onRedeem(fundId, amount);
+                            if (!canRedeem) {
+                                return;
                             }
+                            const now = Date.now();
+                            if (now - submitGuardRef.current < 500) {
+                                return;
+                            }
+                            submitGuardRef.current = now;
+                            onRedeem(fundId, amount);
                         }, title: canRedeem ? "按当前净值赎回到账户现金" : "超过你的持仓市值 / 基金现金，或金额低于 1 万", children: "赎回" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { style: buttonStyle(true), onClick: () => onToggleOpen(fundId, !open), children: open ? "暂停外部申购" : "开放外部申购" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { style: buttonStyle(true), onClick: () => setClosing(true), title: "\u6309\u4EFD\u989D\u6BD4\u4F8B\u5151\u4ED8\u540E\u6E05\u76D8\uFF08\u5148\u5F39\u786E\u8BA4\u6846\uFF09", "aria-label": "\u6E05\u76D8\uFF08\u5F39\u786E\u8BA4\u6846\uFF09", children: "清盘" })] })) : null, flowHints.length > 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: exchange_styles_css__WEBPACK_IMPORTED_MODULE_3__["default"].fundHint, style: { ...rowStyle, display: "block" }, "aria-live": "polite", children: flowHints.join("；") })) : null, closing ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(PortalOrInline, { children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(FundCloseConfirm, { row: row, poolEnabled: poolAvailable, cancelRef: cancelRef, onCancel: () => setClosing(false), onConfirm: () => {
                         setClosing(false);
                         onClose(fundId);
@@ -40409,383 +40744,6 @@ const LoanApprovalSection = react__WEBPACK_IMPORTED_MODULE_1__.memo(LoanApproval
 
 /***/ }),
 
-/***/ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\OptionChainPanel.tsx":
-/*!*********************************************************************************!*\
-  !*** D:\FromC\Documents\ChatGPT\天际线2交易所模组\ui\src\exchange\OptionChainPanel.tsx ***!
-  \*********************************************************************************/
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   OptionChainPanel: () => (/* binding */ OptionChainPanel)
-/* harmony export */ });
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react/jsx-runtime */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\citizen-ui\\node_modules\\react\\jsx-runtime.js");
-/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react */ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\citizen-ui\\node_modules\\react\\index.js");
-/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_1__);
-
-/*
- * 「期权」页签 —— 股票期权链（T 型报价）+ 买入入口。
- *
- * 为什么需要它：这个模组能赌**方向**（做多做空 / 期货），但没有一条玩法围绕**波动率**。
- * 期权把「时间价值」和「隐含波动」变成可交易的东西：标的横着走，买期权的人照样亏（时间价值衰减），
- * 波动放大时同样的标的能赚 —— 这是现有玩法里唯一缺失的定价语言。
- *
- * 口径纪律（与 C# `OptionRules.cs` 的分工）：
- *   · 理论价 / 买价 / 卖价 / 内在价值 / 实值虚值 / 可买张数 **全部由 C# 算好下发**，
- *     界面一律**不得自算**（前端复刻 Black-Scholes 会形成第二真相源，两边必然分叉）；
- *   · 下单只回传「标的 id + 行权价档位 + 方向 + 张数」，价格与拒绝理由都由 C# 决定，
- *     界面显示 C# 回传的 statusMessage 原文；
- *   · 缺数据（老存档 / 快照还没接期权）⇒ 走空态文案，不显示 0 值的假报价；
- *   · 样式走**内联**、纯 flex，不改 styles.css（cohtml 不支持伪类 / toLocaleString）。
- */
-
-const num = (value) => typeof value === "number" && isFinite(value) ? value : 0;
-/** 千分位（cohtml 禁用 toLocaleString，手写）。 */
-const group = (value) => value.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-const price = (value) => {
-    const n = num(value);
-    return n > 0 ? group(n.toFixed(2)) : "—";
-};
-/** 年化波动率：C# 下发的是小数（0.324 = 32.4%）。 */
-const percent = (value) => {
-    const n = num(value);
-    if (!(n > 0)) {
-        return "—";
-    }
-    return (n * 100).toFixed(1) + "%";
-};
-const COLORS = {
-    panel: "#0f1112",
-    border: "#2a2d2f",
-    head: "#15181a",
-    title: "#c9964e",
-    text: "#e9e6dd",
-    dim: "#a09b91",
-    faint: "#a09b91",
-    call: "#e5726f",
-    put: "#3f9e6a",
-    button: "#1a1d1f",
-};
-/**
- * 把 C# 下发的扁平数组聚成「标的 → 行权价 → call/put」。
- *
- * 顺序全部**由数据决定**：标的按首次出现顺序，行权价按升序（玩家看盘习惯：低价在上）。
- * 缺一侧（只有 call 或只有 put）时另一侧留空，不伪造报价。
- */
-const groupChains = (rows) => {
-    const groups = [];
-    const index = {};
-    for (let i = 0; i < rows.length; i++) {
-        const row = rows[i];
-        const symbol = row.optionUnderlyingSymbol || "";
-        if (symbol.length === 0) {
-            continue;
-        }
-        let at = index[symbol];
-        if (at === undefined) {
-            at = groups.length;
-            index[symbol] = at;
-            groups.push({
-                underlyingId: row.optionUnderlyingId || "",
-                symbol,
-                spot: num(row.optionUnderlyingPrice),
-                annualVolatility: num(row.optionAnnualVolatility),
-                remainingDays: num(row.optionRemainingDays),
-                rows: [],
-                held: 0,
-            });
-        }
-        const group = groups[at];
-        // 现价 / 波动率 / 剩余天数取同组任一行的值（C# 对同一标的的所有合约写同一份）。
-        if (!(group.spot > 0)) {
-            group.spot = num(row.optionUnderlyingPrice);
-        }
-        if (!(group.annualVolatility > 0)) {
-            group.annualVolatility = num(row.optionAnnualVolatility);
-        }
-        if (!(group.remainingDays > 0)) {
-            group.remainingDays = num(row.optionRemainingDays);
-        }
-        if (group.underlyingId.length === 0 && (row.optionUnderlyingId || "").length > 0) {
-            group.underlyingId = row.optionUnderlyingId || "";
-        }
-        group.held += Math.max(0, Math.round(num(row.optionContractsHeld)));
-        const strike = num(row.optionStrike);
-        let chainRow = group.rows.filter((r) => Math.abs(r.strike - strike) < 0.005)[0];
-        if (!chainRow) {
-            chainRow = { strike, strikeIndex: Math.max(0, Math.round(num(row.optionStrikeIndex))) };
-            group.rows.push(chainRow);
-        }
-        if (row.optionIsCall === true) {
-            chainRow.call = row;
-        }
-        else {
-            chainRow.put = row;
-        }
-    }
-    for (let i = 0; i < groups.length; i++) {
-        groups[i].rows.sort((a, b) => a.strike - b.strike);
-    }
-    return groups;
-};
-const cellStyle = {
-    fontSize: 14,
-    color: COLORS.text,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-};
-/** 买入按钮（买价就是按钮：点一下按当前张数买这一张合约）。 */
-const BuyButton = ({ row, lots, onBuy, }) => {
-    const maxContracts = Math.max(0, Math.round(num(row?.optionMaxContracts)));
-    const enabled = !!row &&
-        typeof onBuy === "function" &&
-        typeof row.optionStrikeIndex === "number" &&
-        (row.optionUnderlyingId || "").length > 0 &&
-        lots > 0 &&
-        lots <= maxContracts;
-    if (!row) {
-        return null;
-    }
-    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", disabled: !enabled, onClick: () => {
-            if (enabled && onBuy) {
-                onBuy(row.optionUnderlyingId || "", Math.round(num(row.optionStrikeIndex)), (row.optionIsCall === true ? 1 : 0), 1);
-            }
-        }, title: enabled ? "按上方张数买入（价格由 C# 计算，结果见状态栏）" : lots > maxContracts ? "当前张数超过本合约上限 " + maxContracts + " 张" : "暂不可下单（快照未接入、缺少标的 id 或可买张数为 0）", style: {
-            padding: "1px 8px",
-            fontSize: 14,
-            fontWeight: 600,
-            borderRadius: 3,
-            border: "1px solid " + COLORS.border,
-            background: enabled ? COLORS.button : "transparent",
-            color: enabled ? COLORS.text : COLORS.faint,
-            cursor: enabled ? "pointer" : "default",
-        }, children: "买" }));
-};
-/** 一侧（call 或 put）的列：理论价 / 买·卖 / 内在价值 + 买按钮。 */
-const SideCells = ({ row, side, lots, onBuy, }) => {
-    const tone = side === "call" ? COLORS.call : COLORS.put;
-    if (!row) {
-        return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.Fragment, { children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, color: COLORS.faint, textAlign: "right" }, children: "—" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, color: COLORS.faint, textAlign: "right" }, children: "—" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, color: COLORS.faint, textAlign: "right" }, children: "—" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { flex: "0 0 34px" } })] }));
-    }
-    const inTheMoney = row.optionInTheMoney === true;
-    const held = Math.round(num(row.optionContractsHeld));
-    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.Fragment, { children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { style: {
-                    ...cellStyle,
-                    textAlign: "right",
-                    fontWeight: inTheMoney ? 700 : 400,
-                    color: inTheMoney ? tone : COLORS.text,
-                }, title: "理论价（Black-Scholes，r=0）" + (inTheMoney ? " · 实值" : " · 虚值"), children: [price(row.optionMidPrice), held > 0 ? " (" + held + ")" : ""] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, textAlign: "right", color: COLORS.dim }, children: price(row.optionAskPrice) + " / " + price(row.optionBidPrice) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, textAlign: "right", color: COLORS.faint }, children: price(row.optionIntrinsic) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(BuyButton, { row: row, lots: lots, onBuy: onBuy })] }));
-};
-const ChainTable = ({ group, lots, onBuy, }) => ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
-        display: "flex",
-        flexDirection: "column",
-        flex: "0 0 auto",
-        width: "100%",
-        border: "1px solid " + COLORS.border,
-        borderRadius: 4,
-        boxSizing: "border-box",
-        overflow: "hidden",
-    }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
-                display: "flex",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 12,
-                padding: "8px 12px",
-                background: COLORS.head,
-                borderBottom: "1px solid " + COLORS.border,
-                boxSizing: "border-box",
-            }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("strong", { style: { fontSize: 18, color: COLORS.text }, children: group.symbol }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { fontSize: 16, color: COLORS.dim }, children: "现价 " + (group.spot > 0 ? price(group.spot) : "—") }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { fontSize: 16, color: COLORS.dim }, children: "年化波动 " + percent(group.annualVolatility) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { fontSize: 16, color: COLORS.dim }, children: "剩余 " + Math.max(0, Math.round(group.remainingDays)) + " 天" }), group.held > 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { fontSize: 16, color: COLORS.title, fontWeight: 600 }, children: "持有 " + group.held + " 张" })) : null] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "4px 12px",
-                boxSizing: "border-box",
-                borderBottom: "1px solid " + COLORS.border,
-            }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "1 1 0", minWidth: 0, color: COLORS.call, fontWeight: 600 }, children: "看涨 理论 / 买·卖 / 内在" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: {
-                        ...cellStyle,
-                        flex: "0 0 92px",
-                        textAlign: "center",
-                        color: COLORS.title,
-                        fontWeight: 600,
-                    }, children: "行权价" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: {
-                        ...cellStyle,
-                        flex: "1 1 0",
-                        minWidth: 0,
-                        color: COLORS.put,
-                        fontWeight: 600,
-                        textAlign: "right",
-                    }, children: "看跌 内在 / 买·卖 / 理论" })] }), group.rows.map((row, index) => ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "3px 12px",
-                boxSizing: "border-box",
-                borderBottom: index === group.rows.length - 1 ? "0" : "1px solid #15181a",
-            }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { style: { display: "flex", flex: "1 1 0", minWidth: 0, gap: 8 }, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(SideCells, { row: row.call, side: "call", lots: lots, onBuy: onBuy }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: {
-                        ...cellStyle,
-                        flex: "0 0 92px",
-                        textAlign: "center",
-                        color: COLORS.text,
-                        fontWeight: 600,
-                    }, children: row.strike > 0 ? price(row.strike) : "—" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { style: { display: "flex", flex: "1 1 0", minWidth: 0, gap: 8 }, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(SideCells, { row: row.put, side: "put", lots: lots, onBuy: onBuy }) })] }, row.strike + "-" + index)))] }));
-/**
- * 「我的期权」——在手持仓表。
- *
- * 为什么单独一段而不是塞进链里：链是"能买什么"（会随行情每次重算 5×2×标的数 行），
- * 持仓是"我已经买了什么"（行数少、要显示盈亏）。混在一起玩家找不到自己的仓位。
- *
- * 盈亏配色遵守 A 股习惯：盈利红、亏损绿（与主面板一致）。
- */
-const OptionPositionsTable = ({ positions, premiumIn, payoutOut, shortfall, onClose, }) => {
-    // 可平仓汇总：只在 C# 下发了 buy-back 价（optionCloseValue）时才有数字，
-    // 前端**绝不用 mid × 0.98 自己凑一个价**（那会变成第二真相源）。
-    const closeable = positions.filter((row) => row.optionCanClose !== false && typeof row.optionCloseValue === "number");
-    const closeTotal = closeable.reduce((sum, row) => sum + num(row.optionCloseValue), 0);
-    const closePremium = closeable.reduce((sum, row) => sum + num(row.optionPremiumPaid), 0);
-    const closePnl = closeTotal - closePremium;
-    const closeCount = closeable.reduce((sum, row) => sum + Math.max(0, Math.round(num(row.optionContracts))), 0);
-    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { display: "flex", flexDirection: "column", flex: "0 0 auto", gap: 6, width: "100%" }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.title, fontSize: 18, fontWeight: 600 }, children: "我的期权" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.dim, fontSize: 16 }, children: positions.length + " 张合约" }), closeable.length > 0 ? (
-                    // 平仓能拿回多少钱 —— 玩家最想知道的那个数（不是盯市价值，是扣了买回价差后真能到手的）。
-                    (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: closePnl >= 0 ? COLORS.call : COLORS.put, fontSize: 14 }, title: "\u6309\u505A\u5E02\u65B9\u4E70\u56DE\u4EF7\uFF08bid\uFF09\u5E73\u6389\u624B\u4E0A\u5168\u90E8\u5F20\u6570\u80FD\u6536\u56DE\u7684\u73B0\u91D1\uFF0C\u62EC\u53F7\u5185\u662F\u76F8\u5BF9\u5DF2\u4ED8\u6743\u5229\u91D1\u7684\u5373\u65F6\u76C8\u4E8F", children: "全平可收回 " +
-                            group(closeTotal.toFixed(0)) +
-                            "（即时 " +
-                            (closePnl >= 0 ? "+" : "−") +
-                            group(Math.abs(closePnl).toFixed(0)) +
-                            "）" })) : null, closeable.length > 0 && closeCount > 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.faint, fontSize: 14 }, children: "可平 " + closeCount + " 张" })) : null, payoutOut > 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.faint, fontSize: 14 }, children: "累计权利金 " + group(premiumIn.toFixed(0)) + " · 累计赔付 " + group(payoutOut.toFixed(0)) })) : null, shortfall > 0 ? (
-                    // 做市方池子不足：只应在市民池极小的存档里出现，如实显示，不藏。
-                    (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.call, fontSize: 14 }, children: "做市方赔付缺口 " + group(shortfall.toFixed(0)) })) : null] }), positions.length === 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { style: { color: COLORS.faint, fontSize: 14 }, children: "当前没有期权持仓（在上方期权链点「买」买入，到期自动现金交割）" })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
-                    display: "flex",
-                    flexDirection: "column",
-                    flex: "0 0 auto",
-                    width: "100%",
-                    border: "1px solid " + COLORS.border,
-                    borderRadius: 4,
-                    boxSizing: "border-box",
-                    overflow: "hidden",
-                }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 8,
-                            padding: "4px 12px",
-                            background: COLORS.head,
-                            borderBottom: "1px solid " + COLORS.border,
-                            boxSizing: "border-box",
-                        }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "0 0 84px", color: COLORS.dim, fontWeight: 600 }, children: "标的" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "0 0 96px", color: COLORS.dim, fontWeight: 600 }, children: "方向 / 行权价" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "0 0 62px", color: COLORS.dim, fontWeight: 600, textAlign: "right" }, children: "张数" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "0 0 92px", color: COLORS.dim, fontWeight: 600, textAlign: "right" }, children: "剩余天数" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "1 1 0", minWidth: 0, color: COLORS.dim, fontWeight: 600, textAlign: "right" }, children: "权利金" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "1 1 0", minWidth: 0, color: COLORS.dim, fontWeight: 600, textAlign: "right" }, children: "盯市价值" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "1 1 0", minWidth: 0, color: COLORS.dim, fontWeight: 600, textAlign: "right" }, children: "浮动盈亏" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "1 1 0", minWidth: 0, color: COLORS.dim, fontWeight: 600, textAlign: "right" }, children: "现在到期" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "0 0 76px", color: COLORS.dim, fontWeight: 600, textAlign: "right" }, children: "平仓" })] }), positions.map((row, index) => {
-                        const pnl = num(row.optionPnl);
-                        const tone = pnl > 0 ? COLORS.call : pnl < 0 ? COLORS.put : COLORS.text;
-                        return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 8,
-                                padding: "3px 12px",
-                                boxSizing: "border-box",
-                                borderBottom: index === positions.length - 1 ? "0" : "1px solid #15181a",
-                            }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("strong", { style: { ...cellStyle, flex: "0 0 84px" }, children: row.optionSymbol || "—" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: {
-                                        ...cellStyle,
-                                        flex: "0 0 96px",
-                                        color: row.optionIsCall === true ? COLORS.call : COLORS.put,
-                                    }, children: (row.optionIsCall === true ? "认购 " : "认沽 ") + price(row.optionStrike) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "0 0 62px", textAlign: "right" }, children: Math.max(0, Math.round(num(row.optionContracts))) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: {
-                                        ...cellStyle,
-                                        flex: "0 0 92px",
-                                        textAlign: "right",
-                                        color: num(row.optionRemainingDays) <= 3 ? COLORS.title : COLORS.dim,
-                                    }, title: "到期日：第 " + Math.round(num(row.optionExpiryDay)) + " 天", children: Math.max(0, Math.round(num(row.optionRemainingDays))) + " 天" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "1 1 0", minWidth: 0, textAlign: "right", color: COLORS.dim }, children: price(row.optionPremiumPaid) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "1 1 0", minWidth: 0, textAlign: "right" }, children: price(row.optionMarkValue) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: {
-                                        ...cellStyle,
-                                        flex: "1 1 0",
-                                        minWidth: 0,
-                                        textAlign: "right",
-                                        color: tone,
-                                        fontWeight: 600,
-                                    }, children: (pnl > 0 ? "+" : "") + price(Math.abs(pnl)) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "1 1 0", minWidth: 0, textAlign: "right", color: COLORS.faint }, title: "\u73B0\u5728\u5230\u671F\u80FD\u62FF\u5230\u7684\u73B0\u91D1\uFF08\u5185\u5728\u4EF7\u503C \u00D7 \u5F20\u6570 \u00D7 100\uFF09", children: price(row.optionIntrinsic) }), (() => {
-                                    const lots = Math.max(0, Math.round(num(row.optionContracts)));
-                                    // 「有没有买回价」是"平仓链路通没通"的唯一判据：C# 没下发 optionBidPrice 就不给可点的
-                                    // 假按钮（点了必然静默无反应，玩家会当成 bug）。
-                                    const canClose = !!onClose &&
-                                        row.optionCanClose !== false &&
-                                        typeof row.optionBidPrice === "number" &&
-                                        lots > 0 &&
-                                        (row.optionAssetId || "").length > 0;
-                                    const take = row.optionCloseValue;
-                                    const bid = row.optionBidPrice;
-                                    const hint = canClose
-                                        ? typeof take === "number"
-                                            ? "按买回价 " +
-                                                price(num(bid)) +
-                                                " 平掉 " +
-                                                lots +
-                                                " 张，可收回 " +
-                                                price(take) +
-                                                "（即时" +
-                                                (num(take) - num(row.optionPremiumPaid) >= 0 ? "盈 " : "亏 ") +
-                                                price(Math.abs(num(take) - num(row.optionPremiumPaid))) +
-                                                "）"
-                                            : "按做市方买回价平仓（价格由 C# 计算，结果见状态栏）"
-                                        : row.optionCanClose === false
-                                            ? "到期日当天不能平仓，只能等当日现金交割"
-                                            : "暂不可平仓（快照未接入或缺标的 id）";
-                                    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { ...cellStyle, flex: "0 0 76px", textAlign: "right" }, children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", disabled: !canClose, onClick: () => {
-                                                if (canClose && onClose) {
-                                                    onClose(row.optionAssetId || "", num(row.optionStrike), (row.optionIsCall === true ? 1 : 0), lots);
-                                                }
-                                            }, title: hint, style: {
-                                                padding: "1px 6px",
-                                                fontSize: 14,
-                                                fontWeight: 600,
-                                                borderRadius: 3,
-                                                border: "1px solid " + COLORS.border,
-                                                background: canClose ? COLORS.button : "transparent",
-                                                color: canClose ? COLORS.text : COLORS.faint,
-                                                cursor: canClose ? "pointer" : "default",
-                                            }, children: "平" }) }));
-                                })()] }, (row.optionSymbol || "") + "-" + index));
-                    })] }))] }));
-};
-/**
- * 「期权」页签：期权链 + 玩法说明。
- *
- * 空态必须**说清楚为什么是空的**：规则层（`OptionRules.cs`）已就绪、快照接入在排期，
- * 玩家看到"没有数据"时不该以为是 bug。
- */
-const OptionChainPanelImpl = ({ chains, availableCash, onBuy, onClose, positions, premiumIn, payoutOut, shortfall, }) => {
-    const list = react__WEBPACK_IMPORTED_MODULE_1__.useMemo(() => (Array.isArray(chains) ? chains : []), [chains]);
-    const groups = react__WEBPACK_IMPORTED_MODULE_1__.useMemo(() => groupChains(list), [list]);
-    const held = react__WEBPACK_IMPORTED_MODULE_1__.useMemo(() => (Array.isArray(positions) ? positions : []), [positions]);
-    const cash = num(availableCash);
-    // 每次买多少张：默认 1，玩家可在链头调整（上限由 C# 的 optionMaxContracts 兜住）。
-    const [lots, setLots] = react__WEBPACK_IMPORTED_MODULE_1__.useState(1);
-    const changeLots = (delta) => {
-        setLots((current) => Math.max(1, Math.min(99, current + delta)));
-    };
-    // 把玩家选的张数注入 onBuy：链里的按钮只负责"买哪个合约"，张数由这一层决定。
-    const handleBuy = react__WEBPACK_IMPORTED_MODULE_1__.useCallback((assetId, strikeIndex, isCall, _ignored) => {
-        if (onBuy) {
-            onBuy(assetId, strikeIndex, isCall, lots);
-        }
-    }, [onBuy, lots]);
-    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("section", { style: {
-            display: "flex",
-            flexDirection: "column",
-            flex: "0 0 auto",
-            gap: 10,
-            width: "100%",
-            padding: 12,
-            boxSizing: "border-box",
-        }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(OptionPositionsTable, { positions: held, premiumIn: num(premiumIn), payoutOut: num(payoutOut), shortfall: num(shortfall), onClose: onClose }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.title, fontSize: 18, fontWeight: 600 }, children: "期权链" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { style: { display: "flex", alignItems: "center", gap: 6, color: COLORS.dim, fontSize: 16 }, children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "张数" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", onClick: () => changeLots(-1), style: { width: 26, height: 24, lineHeight: "20px", cursor: "pointer" }, children: "-" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { minWidth: 22, textAlign: "center", color: COLORS.title, fontWeight: 600 }, children: lots }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", onClick: () => changeLots(1), style: { width: 26, height: 24, lineHeight: "20px", cursor: "pointer" }, children: "+" })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.dim, fontSize: 16 }, children: groups.length > 0 ? groups.length + " 个标的 · " + list.length + " 张合约" : "" }), cash > 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { style: { color: COLORS.faint, fontSize: 14 }, children: "可用现金 " + group(cash.toFixed(0)) })) : null] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { color: COLORS.faint, fontSize: 14, lineHeight: 1.5 }, children: ["欧式期权 · 到期现金交割（不交割股票）· 1 张 = 100 股标的 · 期限 20 个游戏日 · 买卖价差 2%。", "理论价按 Black-Scholes（无风险利率 0）计算，剩余天数越少时间价值越薄；", "标的横盘不动时买方会亏时间价值，波动放大才赚 —— 这是本模组里唯一做「波动率」的玩法。"] }), groups.length === 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: {
-                    padding: "14px 12px",
-                    border: "1px dashed " + COLORS.border,
-                    borderRadius: 4,
-                    color: COLORS.faint,
-                    fontSize: 14,
-                    lineHeight: 1.5,
-                    boxSizing: "border-box",
-                }, children: ["暂无期权链数据（本版期权规则层已就绪，行情快照尚未接入）。", "接入后这里会按标的列出 5 档行权价的看涨 / 看跌报价。"] })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { style: { display: "flex", flexDirection: "column", flex: "0 0 auto", gap: 10, width: "100%" }, children: groups.map((group, index) => ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(ChainTable, { group: group, lots: lots, onBuy: handleBuy }, group.symbol + "-" + index))) })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { style: { color: COLORS.faint, fontSize: 14, lineHeight: 1.5 }, children: ["读法：中间是行权价，左边看涨、右边看跌；加粗 = 实值（现在行权有钱拿），括号里的数字是你持有的张数。", "「买 / 卖」是做市商的报价：买入按前者付，卖出按后者收，中间那 2% 就是做市的成本。", "点右侧「买」= 按上方张数买入该合约，成交价与拒单理由以状态栏回报为准。"] })] }));
-};
-const OptionChainPanel = react__WEBPACK_IMPORTED_MODULE_1__.memo(OptionChainPanelImpl);
-
-
-/***/ }),
-
 /***/ "D:\\FromC\\Documents\\ChatGPT\\天际线2交易所模组\\ui\\src\\exchange\\SealedOrderStrip.tsx":
 /*!*********************************************************************************!*\
   !*** D:\FromC\Documents\ChatGPT\天际线2交易所模组\ui\src\exchange\SealedOrderStrip.tsx ***!
@@ -41143,6 +41101,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   redeemFund: () => (/* binding */ redeemFund),
 /* harmony export */   requestCapitalAction: () => (/* binding */ requestCapitalAction),
 /* harmony export */   selectAsset: () => (/* binding */ selectAsset),
+/* harmony export */   setBackstopPlan: () => (/* binding */ setBackstopPlan),
 /* harmony export */   setCitizenFee: () => (/* binding */ setCitizenFee),
 /* harmony export */   setDipPlan: () => (/* binding */ setDipPlan),
 /* harmony export */   setFundOnboardingCompleted: () => (/* binding */ setFundOnboardingCompleted),
@@ -41393,12 +41352,13 @@ const setSellPlan = (assetId, targetShares, dayCapPercent) => (0,cs2_api__WEBPAC
 /** **撤分批卖单**（玩法 B）：`assetId` 一个参数（同一标的只允许一张在途单）。 */
 const cancelSellPlan = (assetId) => (0,cs2_api__WEBPACK_IMPORTED_MODULE_0__.trigger)("FinanceExchange", "cancelSellPlan", assetId);
 /**
- * **设定投**（玩法 D）：`assetId` + 每期金额；**金额传 0 = 关闭定投**。
+ * **设定投**（玩法 D）：`assetId` + 每期金额 + 可选模式；**金额传 0 = 关闭定投**。
  *
+ * `mode = "market"` 时 `assetId` 忽略：按大盘指数权重买入全部可买成分股（全市场定投）。
  * 金额区间（1 万 ~ 5,000 万）与周期（5 个游戏日）由 `DipRules` 夹取，
  * 界面只把玩家输入原样透传 —— 夹取后的真实值下一帧从 `ext.dip` 读回来显示。
  */
-const setDipPlan = (assetId, amountPerCycle) => (0,cs2_api__WEBPACK_IMPORTED_MODULE_0__.trigger)("FinanceExchange", "setDipPlan", assetId, amountPerCycle);
+const setDipPlan = (assetId, amountPerCycle, mode = "single") => (0,cs2_api__WEBPACK_IMPORTED_MODULE_0__.trigger)("FinanceExchange", "setDipPlan", assetId, amountPerCycle, mode);
 /**
  * **接大宗**（玩法 C）：`assetId` 一个参数。
  *
@@ -41443,6 +41403,23 @@ const redeemFund = (fundId, amount) => (0,cs2_api__WEBPACK_IMPORTED_MODULE_0__.t
 const setFundOpen = (fundId, open) => (0,cs2_api__WEBPACK_IMPORTED_MODULE_0__.trigger)("FinanceExchange", "setFundOpen", fundId + "|" + (open ? "1" : "0"));
 /** 清盘：按份额比例兑付，外部份额经市民资金池支付。 */
 const closeFund = (fundId) => (0,cs2_api__WEBPACK_IMPORTED_MODULE_0__.trigger)("FinanceExchange", "closeFund", fundId);
+/*
+ * ===== 城市托底基金（真实持仓）=====
+ * setBackstopPlan = 0/1|triggerPercent|dailyBuyBudget|maxHoldingPercent|takeProfitPercent|dailySellBudget
+ * 布尔只以字符串 "0"/"1" 出现；其余 5 个数字由 C# 再做区间校验。
+ * 保存只改计划，不立即下单 —— 自动买卖在下一游戏日收盘执行。
+ */
+const setBackstopPlan = (enabled, triggerPercent, dailyBuyBudget, maxHoldingPercent, takeProfitPercent, dailySellBudget) => (0,cs2_api__WEBPACK_IMPORTED_MODULE_0__.trigger)("FinanceExchange", "setBackstopPlan", (enabled ? "1" : "0") +
+    "|" +
+    triggerPercent +
+    "|" +
+    dailyBuyBudget +
+    "|" +
+    maxHoldingPercent +
+    "|" +
+    takeProfitPercent +
+    "|" +
+    dailySellBudget);
 
 
 /***/ }),
@@ -43260,6 +43237,10 @@ const makeFullSnapshot = () => ({
             dipPlanSkippedCount: 2,
             dipPlanLastSkipReason: "现金不足",
             dipPlanCycleDays: 5,
+            dipPlanMode: "single",
+            dipPlanConstituentCount: 14,
+            dipPlanLastBoughtCount: 1,
+            dipPlanLastSpent: 1000000,
         },
         // 公司行动提议的结果文案（第一批 ③）：让几何审计也覆盖"卡片底部多一行结果"的那一版高度。
         // 分红记录（第二批 ⑥）：几何审计要覆盖"有记录"的那一版行高。
@@ -44077,6 +44058,8 @@ const makeFullSnapshot = () => ({
         fundLimit: 3,
         fundUnlockLevel: 3,
         fundPoolAvailable: 1,
+        // A010：存档暂停告警默认 0（横幅不显示）；entry.tsx 用 __setValues 切 1 压警告条出现时的几何。
+        saveSuspended: 0,
         funds: [
             {
                 fundId: "fund-1-742600",
@@ -45175,6 +45158,29 @@ async function main() {
     await runFundOnboardingChecks(panel);
     captureDiag("full", panel);
     await runPanelTabs("full", panel);
+    // ---------- 场景 A10（A010）：存档暂停警告条出现 / 消失 ----------
+    // 读档失败时持久层停写，此前玩家无感知；快照 ext.saveSuspended=1 必须给出可见警告，
+    // 恢复 0 后警告必须消失（不能卡死在面板上）。同时量一次横幅出现时的几何不越界。
+    {
+        const suspendedSnapshot = (0,_mock__WEBPACK_IMPORTED_MODULE_10__.makeFullSnapshot)();
+        suspendedSnapshot.ext = { ...(suspendedSnapshot.ext || {}), saveSuspended: 1 };
+        await applySnapshot(suspendedSnapshot);
+        await delay(400);
+        await nextFrame();
+        const bannerText = (panelElement() || document.body).textContent || "";
+        assert("full 存档暂停警告条出现", bannerText.indexOf("自动存档已暂停") >= 0 && bannerText.indexOf("不会被保存") >= 0, "ext.saveSuspended=1 时顶部没有出现「自动存档已暂停」警告横幅");
+        const suspendedPanel = panelElement();
+        if (suspendedPanel) {
+            runAudit("full-save-suspended", suspendedPanel);
+        }
+        const resumedSnapshot = (0,_mock__WEBPACK_IMPORTED_MODULE_10__.makeFullSnapshot)();
+        resumedSnapshot.ext = { ...(resumedSnapshot.ext || {}), saveSuspended: 0 };
+        await applySnapshot(resumedSnapshot);
+        await delay(400);
+        await nextFrame();
+        const afterResume = (panelElement() || document.body).textContent || "";
+        assert("full 存档暂停警告条消失", afterResume.indexOf("自动存档已暂停") < 0, "ext.saveSuspended 回 0 后警告横幅没有消失");
+    }
     // ---------- 场景 B：稀疏数据（新开局 / 旧版快照 ⇒ 全部走空状态） ----------
     await applySnapshot((0,_mock__WEBPACK_IMPORTED_MODULE_10__.makeSparseSnapshot)());
     await delay(500);

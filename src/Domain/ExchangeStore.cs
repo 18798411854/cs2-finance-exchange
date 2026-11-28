@@ -34,7 +34,24 @@ namespace FinanceExchange.Domain
         {
             TradingEngine engine = new TradingEngine(startingCapital);
             engine.ExternalHeldSharesProvider = BackstopHeldSharesOf;
+            // H1 修复接线：欠息在平仓真实现金结清时，把这笔钱记到市民融出收益。
+            // 静态字段初始化顺序保证本方法被调用时 s_Market 已初始化（见字段声明顺序）；
+            // 读档 / 重置重建引擎时 s_Market 已存在。包装器内部再做一次 null / 金额防御。
+            engine.AccruedInterestSettled = QueueCitizenFinanceIncomeSafe;
             return engine;
+        }
+
+        /// <summary>
+        /// H1 修复：平仓结清的欠息对市民资金池入账（欠息日结时未入账，见 AccruedInterestSettled 注释）。
+        /// 独立成方法而非内联 lambda：读档 / ResetAll 重建引擎时接线也要走到，方法体里的
+        /// null / 非正数防御对两个接入点统一生效。
+        /// </summary>
+        private static void QueueCitizenFinanceIncomeSafe(double amount)
+        {
+            if (amount > 0d && !double.IsNaN(amount) && !double.IsInfinity(amount) && s_Market != null)
+            {
+                s_Market.QueueCitizenFinanceIncome(amount);
+            }
         }
 
         /// <summary>
@@ -245,6 +262,29 @@ namespace FinanceExchange.Domain
                 }
 
                 s_ExternalPanelVisible = visible;
+                s_Revision += 1;
+            }
+        }
+
+        /// <summary>
+        /// A010：本城市自动存档是否已被持久层挂起（读档失败保护原文件）的**镜像**。
+        /// 状态唯一真源在 Game 层 <c>ExchangePersistence</c>（Domain 不能依赖持久层实现），
+        /// 由其 SuspendSaves/ResumeSaves 推送镜像到这里，快照经 <c>ext.saveSuspended</c> 下发，
+        /// 界面据此显示「进度不再写入」警告横幅（此前玩家完全无感知）。
+        /// </summary>
+        private static bool s_SaveSuspended;
+
+        /// <summary>持久层推送存档暂停状态镜像（幂等；变化时 bump revision 立刻补推一次）。</summary>
+        public static void SetSaveSuspended(bool suspended)
+        {
+            lock (s_Lock)
+            {
+                if (s_SaveSuspended == suspended)
+                {
+                    return;
+                }
+
+                s_SaveSuspended = suspended;
                 s_Revision += 1;
             }
         }
@@ -4903,6 +4943,20 @@ namespace FinanceExchange.Domain
             if (ratio > 0d && acquirer.Price > 0d)
             {
                 double raw = holding.Shares * ratio;
+                // A009 审查 L2：raw 超过 int.MaxValue 时 (int) 截断溢出（x64 上通常得负值），
+                // newShares>0 不成立会误走零头分支，把「raw - 负数」的天文数字折现进 fund.Cash。
+                // 防御：溢出档位直接改走下方的整仓折现分支（被收购方价格口径）。
+                if (raw >= int.MaxValue)
+                {
+                    double proceeds = holding.Shares * (target.Price > 0d ? target.Price : 0d);
+                    fund.Cash += proceeds;
+                    fund.RealizedPnl += proceeds - totalCost;
+                    fund.LastSellNotional += proceeds;
+                    fund.LastSellCount += 1;
+                    fund.TotalSellCount += 1;
+                }
+                else
+                {
                 newShares = raw >= 1d ? (int)Math.Floor(raw + 0.000001d) : 0;
                 if (newShares > 0)
                 {
@@ -4924,6 +4978,7 @@ namespace FinanceExchange.Domain
                     fund.Cash += cashInLieu;
                     double fractionCost = raw > 0d ? totalCost * (fraction / raw) : totalCost;
                     fund.RealizedPnl += cashInLieu - fractionCost;
+                }
                 }
             }
             else
@@ -13621,7 +13676,8 @@ namespace FinanceExchange.Domain
             s_FinanceInterestDay = dayIndex;
             s_FinanceInterestToday = 0d;
 
-            double totalToday = 0d;
+            double totalToday = 0d;   // 今日计提总额（统计口径，含挂账）
+            double paidToday = 0d;     // 今日实际从玩家现金扣走的部分（立即对市民入账）
             for (int i = 0; i < s_Trading.Positions.Count; i++)
             {
                 Position position = s_Trading.Positions[i];
@@ -13645,10 +13701,16 @@ namespace FinanceExchange.Domain
                 if (s_Trading.Account.Cash >= interest)
                 {
                     s_Trading.Account.Cash -= interest;
+                    paidToday += interest;
                 }
                 else
                 {
                     // 现金不足：滚入欠息（计入负债，参与强平判定）。不许静默跳过 —— 否则等于免费杠杆。
+                    // H1 修复：挂账部分**不再**在此处对市民入账 —— 玩家的钱还没被扣走，
+                    // 市民若此刻入账就成了凭空印钱（旧实现把含挂账的全额发给了市民，
+                    // 且计入 income 通道后守恒探针自动平衡、完全测不出）。
+                    // 挂账利息延迟到平仓结清（TradingEngine.AccruedInterestSettled）
+                    // 真正从玩家钱包扣走时再入账。
                     position.AccruedInterest += interest;
                 }
 
@@ -13659,11 +13721,15 @@ namespace FinanceExchange.Domain
             {
                 s_FinanceInterestPaid += totalToday;
                 s_FinanceInterestToday = totalToday;
-                s_Market.QueueCitizenFinanceIncome(totalToday);
+                // 只把实际扣现部分发给市民（挂账部分见上注）。
+                if (paidToday > 0d)
+                {
+                    s_Market.QueueCitizenFinanceIncome(paidToday);
+                }
                 s_Revision += 1;
                 ModDiagnostics.Info(string.Format(
-                    "Finance interest day={0} total={1:0.####} rate={2:0.##}% cumulative={3:0.##}",
-                    dayIndex, totalToday, s_FinanceRatePercent, s_FinanceInterestPaid));
+                    "Finance interest day={0} total={1:0.####} paid={2:0.####} accrued={3:0.####} rate={4:0.##}% cumulative={5:0.##}",
+                    dayIndex, totalToday, paidToday, totalToday - paidToday, s_FinanceRatePercent, s_FinanceInterestPaid));
             }
         }
 
@@ -14594,7 +14660,7 @@ namespace FinanceExchange.Domain
         {
             lock (s_Lock)
             {
-                s_CitizenFlow = flow == null ? new CitizenFlowSummary() : flow.Clone();
+                // A009 审查：此处旧实现在合并事故中连写两行完全相同的赋值，删去重复行。
                 s_CitizenFlow = flow == null ? new CitizenFlowSummary() : flow.Clone();
                 s_Market.SetCitizenFlow(s_CitizenFlow);
                 s_Revision += 1;
@@ -15077,6 +15143,8 @@ namespace FinanceExchange.Domain
                 snapshot.CitizenCashEngaged = cashView.Engaged;
                 // 基金经理：市民资金池是否启用（0/1）。未启用时外部申购/赎回与盈亏对冲暂停。
                 snapshot.FundPoolAvailable = cashView.Engaged ? 1 : 0;
+                // A010：存档暂停状态镜像（真源在 Game 层 ExchangePersistence，读档失败保护原文件时置起）。
+                snapshot.SaveSuspended = s_SaveSuspended ? 1 : 0;
 
                 // ===== 机构实体化（改造 B）：每家一行 + **真实逐标的持仓** =====
                 // 行里的 holdings 是各家的真实股数账本（不是"聚合值 × 权重"折算），
@@ -20980,6 +21048,9 @@ namespace FinanceExchange.Domain
                     ? state.LastExchangeSettledDay : state.DayIndex;
                 s_FinanceInterestDay = state.LastFinanceInterestDay >= 0
                     ? state.LastFinanceInterestDay : state.DayIndex;
+                // A009 审查：读档后旧城的在途钱包增量不能再消费（游戏本体钱包已随档恢复到
+                // 存档时刻，若把旧城 delta 再打一次就是重复扣/加钱）；与下方换城归位纪律一致。
+                s_PendingWalletDelta = 0d;
                 ResetLiquidationStats();
                 s_Paused = state.IsPaused;
                 s_CityName = string.IsNullOrEmpty(state.CityName) ? s_CityName : state.CityName;
@@ -21161,6 +21232,14 @@ namespace FinanceExchange.Domain
                 ImportAuctionState(null);
                 // 涨跌停封单：新城市没有任何封单（队列 / 序号 / 日闸 / 最长天数一起复位）。
                 ResetSealedState();
+                // A009 审查：面板可见性标志也归零 —— 换城后前端必然重建并重新上报真实值；
+                // 若残留旧城的 true（外部面板异常退出未发 false），主面板关闭时快照
+                // 仍会按"有人消费"持续重建（每拍 ~69KB 分配 + 532 键编组），直到进程重启。
+                s_PanelVisible = false;
+                s_ExternalPanelVisible = false;
+                // A010：存档暂停镜像一并复位 —— 换城读档会重新推送真实值；
+                // 残留旧城的 true 会在新城弹出假警告。
+                s_SaveSuspended = false;
                 ModDiagnostics.Reset();
             }
         }

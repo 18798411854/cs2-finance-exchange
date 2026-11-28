@@ -470,6 +470,17 @@ namespace FinanceExchange
             AfternoonStartMinute = 0;
             AfternoonEndHour = 15;
             AfternoonEndMinute = 30;
+            // A009 审查（P4）：字段的默认值写在属性声明处，但 CS2 设置页的「恢复默认值」
+            // 只调 SetDefaults() —— 漏掉的字段重置后仍保持当前值。此处补齐 8 个较新字段，
+            // 取值与属性声明处的默认值逐项一致（引导完成态也一并回 false：重置=重新看引导）。
+            SmallWindowMode = false;
+            UiScalePercent = 100;
+            OnboardingCompleted = false;
+            FundOnboardingCompleted = false;
+            MarketEventMode = "random";
+            MarketEventProbability = 0.15f;
+            MaxValuationMultiple = 10;
+            RepairOvervaluedOnLoad = false;
         }
 
         /// <summary>

@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
-    <Version>0.8.3</Version>
+    <Version>0.8.4</Version>
     <LangVersion>9.0</LangVersion>
     <AssemblyName>ExchangeExtension</AssemblyName>
     <RootNamespace>ExchangeExtension</RootNamespace>

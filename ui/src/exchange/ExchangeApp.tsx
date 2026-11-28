@@ -703,6 +703,8 @@ const ExchangePanel = ({ onClose }: ExchangePanelProps) => {
   const [orderPending, setOrderPending] = useState(false);
   const [orderFeedback, setOrderFeedback] = useState<{ text: string; tone: StatusTone } | null>(null);
   const orderPendingRef = useRef(false);
+  // A009 审查（F3）：挂平仓竞价单的双击闸门（时间戳静默窗，见 submitCloseAuction）。
+  const closeAuctionGuardRef = useRef(0);
   const orderStatusBaselineRef = useRef(snapshot.statusMessage);
 
   useEffect(() => {
@@ -1572,6 +1574,15 @@ const ExchangePanel = ({ onClose }: ExchangePanelProps) => {
       return;
     }
 
+    // A009 审查（F3）：双击防护（与 submitOrder 的 orderPendingRef 同源）。
+    // 快照刷新周期内双击会连发两张平仓竞价单：第二张靠 C# 冻结量重校验拒掉，
+    // 但会多刷一条拒绝文案；500ms 静默窗 + C# 侧校验双保险。
+    const now = Date.now();
+    if (now - closeAuctionGuardRef.current < 500) {
+      return;
+    }
+    closeAuctionGuardRef.current = now;
+
     const limitPrice = position.markPrice > 0 ? position.markPrice : 0;
     placeCloseAuctionOrder(position.id, closable, limitPrice);
   }, []);
@@ -1898,6 +1909,16 @@ const ExchangePanel = ({ onClose }: ExchangePanelProps) => {
               没有交易中心 ⇒ 只是没有手续费折扣 / 授信加成（增益），交易与市银行照常可用；
               这些增益在「交易所」页签的「交易中心」区块里如实显示，不占顶部告警位。
               styles.buildingWarning 保留在 styles.css 里（另一条线在改 CSS，本线不改它）。 */}
+
+          {/* A010：存档暂停警告（读档失败时持久层停写下发的保护状态极难被玩家发现：
+              进度其实不再写入，直到修复/删除损坏档并重新进城。复用 buildingWarning
+              既有视觉（红字告警条），不新增 CSS 类。老快照无此键 ⇒ undefined ⇒ 不显示。 */}
+          {numberOf(snapshot.ext?.saveSuspended, 0) !== 0 ? (
+            <div className={styles.buildingWarning} role="alert">
+              本城市自动存档已暂停：上次读取存档失败，为保护原文件已停止写入。
+              当前进度不会被保存，请修复或移除损坏的存档后重新进入本城市恢复。
+            </div>
+          ) : null}
 
           {/* 2. 三栏主体：左=标的纵向列表 + 关键数据，中=价格 + 周期 + 蜡烛图，右=标签内容 */}
           <div className={styles.body}>
@@ -4149,6 +4170,15 @@ const DragSlider = ({
 }: DragSliderProps) => {
   const trackRef = useRef<any>(null);
   const [dragging, setDragging] = useState(false);
+  // A009 审查（F1）：stopDrag 挂在 window 上，其闭包捕获的是 effect 建立那帧的
+  // value（mousedown 位置）——拖动中 mousemove 更新的值不会进闭包，旧实现
+  // 松手提交的是按下点的值而非终点值（显示 A、生效 B）。
+  // latest ref：监听器零重挂，mouseup 时读最新值（事件必然在下一次渲染的
+  // effect 同步之后，读到的一定是终点值）。
+  const latestValueRef = useRef(value);
+  useEffect(() => {
+    latestValueRef.current = value;
+  }, [value]);
 
   // 下限默认 1（与旧实现一致）；平仓传入 0。刻度默认对数（与旧实现一致）。
   const minValue = clampNumber(minimum ?? 1, 0, maximum);
@@ -4172,9 +4202,10 @@ const DragSlider = ({
 
   const stopDrag = () => {
     setDragging(false);
-    // 只在松手时提交一次（未传 onCommit 时行为与以前完全一致）
+    // 只在松手时提交一次（未传 onCommit 时行为与以前完全一致）；
+    // 值读 latest ref（见组件头注释 F1：旧闭包会提交按下点值）。
     if (onCommit) {
-      onCommit(value);
+      onCommit(latestValueRef.current);
     }
   };
 
@@ -6635,27 +6666,35 @@ const AccountSummary = ({
   {typeof citizenLoanRatePercent === "number" && typeof citizenLoanTermDays === "number" && (
     <div className={styles.bankRateRows}>
       <div className={styles.bankRateRow}>
-          <DragSlider
-          value={rateDraft ?? citizenLoanRatePercent}
-          maximum={50}
-          step={0.5}
+           <DragSlider
+           value={rateDraft ?? citizenLoanRatePercent}
+           maximum={50}
+           step={0.5}
         label="市民贷款利率"
-          onChange={(next) => setRateDraft(clampNumber(next, 0, 50))}
-          onCommit={(next) => setLoanRate(clampNumber(next, 0, 50))}
-        />
+           onChange={(next) => setRateDraft(clampNumber(next, 0, 50))}
+           onCommit={(next) => {
+             setLoanRate(clampNumber(next, 0, 50));
+             // A009 审查（F2）：提交后清除 draft，显示交还快照真值 ——
+             // 旧实现 draft 一旦设置永不清除，引擎夹取后的真实值再也不会上屏。
+             setRateDraft(null);
+           }}
+         />
         <span className={styles.bankRateValue}>{(rateDraft ?? citizenLoanRatePercent).toFixed(1)}%</span>
       </div>
       <div className={styles.bankRateRow}>
         {/* 表头文案：不传 label 时 DragSlider 的默认值就是「数量」，
             这里原本漏传 ⇒ 期限条表头显示成「数量」。只补文案，不动几何。 */}
-          <DragSlider
-          value={termDraft ?? citizenLoanTermDays}
-          maximum={720}
-          step={1}
-          label="期限"
-          onChange={(next) => setTermDraft(Math.round(clampNumber(next, 7, 720)))}
-          onCommit={(next) => setLoanTerm(Math.round(clampNumber(next, 7, 720)))}
-        />
+           <DragSlider
+           value={termDraft ?? citizenLoanTermDays}
+           maximum={720}
+           step={1}
+           label="期限"
+           onChange={(next) => setTermDraft(Math.round(clampNumber(next, 7, 720)))}
+           onCommit={(next) => {
+             setLoanTerm(Math.round(clampNumber(next, 7, 720)));
+             setTermDraft(null);
+           }}
+         />
         <span className={styles.bankRateValue}>{termDraft ?? citizenLoanTermDays} 天</span>
       </div>
     </div>

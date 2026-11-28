@@ -191,9 +191,24 @@ namespace NaturalDisaster.Domain
         {
             lock (s_Lock)
             {
-                s_Activity = activity == null ? new GameDisasterActivity() : activity;
-                s_ActivityObserved = activity != null;
-                s_Revision += 1;
+                GameDisasterActivity next = activity == null ? new GameDisasterActivity() : activity;
+                bool observedNow = activity != null;
+                // A009 审查：与 SetBridgeStatus / SetCurrentDay 同款的变更检测 ——
+                // 旧实现无条件 s_Revision += 1，把「revision 不变就不推」的节流设计打穿，
+                // 常态退化为每 10 帧全量序列化 + 推送 60 条记录的大快照（持续 GC 压力）。
+                // 四个计数值绝大多数 tick 不变，只在观测态翻转或数值变化时才递增。
+                bool changed = observedNow != s_ActivityObserved
+                    || (observedNow
+                        && (s_Activity.ActivePhenomena != next.ActivePhenomena
+                            || s_Activity.BurningObjects != next.BurningObjects
+                            || s_Activity.FloodedObjects != next.FloodedObjects
+                            || s_Activity.DestroyedObjects != next.DestroyedObjects));
+                s_Activity = next;
+                s_ActivityObserved = observedNow;
+                if (changed)
+                {
+                    s_Revision += 1;
+                }
             }
         }
 

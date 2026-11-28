@@ -1716,6 +1716,14 @@ public sealed class ExchangeSnapshot
         public int FundPoolAvailable;
 
         /// <summary>
+        /// A010：本城市自动存档是否已暂停（0/1）。读档失败（损坏/空档/版本过高）时持久层
+        /// SuspendSaves 保护原文件，此前玩家无任何感知——进度不再写入但界面无提示。
+        /// 走 ext.saveSuspended 下发；状态真源在 Game 层 ExchangePersistence，
+        /// 由其 Suspend/Resume 时推送镜像（ExchangeStore.SetSaveSuspended）。
+        /// </summary>
+        public int SaveSuspended;
+
+        /// <summary>
         /// **城市托底基金**：真实持有股票、按日自动买卖，走 ext.backstop* 下发。
         /// 老快照缺失 ⇒ undefined ⇒ 前端空态引导。
         /// </summary>
@@ -3081,6 +3089,19 @@ public sealed class ExchangeSnapshot
 
         /// <summary>累计手续费。</summary>
         public double CumulativeFees;
+
+        // ===== A009 审查（中1）：在途 pending 累计器随档往返 =====
+        // 入队后到下一日结入账前有一个游戏日的窗口，此前不进档 ⇒ 退出 / 崩溃 / 读旧档
+        // 会把市民的分红 / 期权权利金 / 期权赔付整笔静默蒸发（玩家侧当拍已入档）。
+        // 可空字段：旧档缺失（null）读回落 0，与存量档行为一致；schema 不升。
+        /// <summary>在途市民现金分红（下一日结入账）。</summary>
+        public double? PendingDividendIncome;
+
+        /// <summary>在途期权权利金（下一日结入账）。</summary>
+        public double? PendingOptionPremium;
+
+        /// <summary>在途期权赔付（下一日结入账）。</summary>
+        public double? PendingOptionPayout;
 
         // ===== 机构实体化（改造 B）=====
         /// <summary>

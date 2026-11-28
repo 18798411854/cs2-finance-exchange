@@ -100,46 +100,9 @@ namespace FinanceExchange.NaturalDisaster
         // 重要：RawTriggerBinding 的回调运行在 UI 线程，
         // **绝不能把异常抛出去**（会中断整个 UI 更新），因此每个入口都包 try/catch。
         // =====================================================================
-
-/// <summary>
-        /// 容错读布尔：JS 侧可能发 true/false、1/0 或 "true"。
-        /// 背景（2026-11-14 实测）：Cohtml 的 trigger 遇到布尔实参会把它**及其后的参数**静默丢弃
-        /// （期权买入当时只收到 2/4 个参数）。界面现已一律改传 1/0；这里同时接受两种形态。
-        /// </summary>
-        private static bool ReadBoolArg(IJsonReader reader)
-        {
-            try
-            {
-                int flag;
-                reader.Read(out flag);
-                return flag != 0;
-            }
-            catch
-            {
-            }
-
-            try
-            {
-                bool boolean;
-                reader.Read(out boolean);
-                return boolean;
-            }
-            catch
-            {
-            }
-
-            try
-            {
-                string text;
-                reader.Read(out text);
-                return !string.IsNullOrEmpty(text) && (text == "true" || text == "1" || text == "True");
-            }
-            catch
-            {
-            }
-
-            return false;
-        }
+        // A009 审查（③）：删除了 2026-11-14 遗留的孤悬 helper ReadBoolArg（三级降级版，
+        // 全文件零调用；11-16 修复后由下方 ReadBool 统一承担），与 subprojects 副本对齐，
+        // 消除两份同名文件的分叉源头。
 
         private static void OnTriggerDisaster(IJsonReader reader)
         {
@@ -453,7 +416,7 @@ namespace FinanceExchange.NaturalDisaster
         }
 
         /// <summary>
-        /// 读布尔参数：int(1/0)、bool、字符串三种形态都接受。
+        /// 读布尔参数：int(1/0)、bool 两种形态都接受。
         /// 为什么不能只读 bool（2026-11-14 实测）：Cohtml 的 trigger 遇到布尔实参会把它**及其后的参数**
         /// 静默丢弃；界面已统一改传 1/0，这里必须同时接受数字，否则开关类触发器会以
         /// 「trigger argument is not a bool」为由静默失败（玩家看到的就是"点了没反应"）。

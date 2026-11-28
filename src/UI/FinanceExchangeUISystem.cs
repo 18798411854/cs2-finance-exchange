@@ -510,6 +510,37 @@ namespace FinanceExchange
             return 0;
         }
 
+        /// <summary>
+        /// 容错读一个 double 参数（A009 审查 P3）：与 <see cref="ReadIntArg"/> 同源的两级降级。
+        /// RawTriggerBinding 回调跑在 UI 线程，裸 reader.Read 的类型不匹配会逸出异常
+        ///（项目在 DisasterUISystem 已认定这会中断当帧整个 UI 更新），资金类入口的
+        /// 数值参数一律走容错读。
+        /// </summary>
+        private static double ReadDoubleArg(IJsonReader reader)
+        {
+            try
+            {
+                double value;
+                reader.Read(out value);
+                return value;
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                int number;
+                reader.Read(out number);
+                return number;
+            }
+            catch
+            {
+            }
+
+            return 0d;
+        }
+
         private static void OnBuyOption(IJsonReader reader)
         {
             string assetId = string.Empty;
@@ -1226,11 +1257,13 @@ namespace FinanceExchange
             double leverage;
             double limitPrice;
 
+            // A009 审查（P3）：裸 reader.Read 遇类型不匹配会把异常逸出 UI 线程，
+            // 资金类入口的数值参数一律容错读（见 ReadDoubleArg 注释）。
             reader.Read(out assetId);
             reader.Read(out side);
-            reader.Read(out quantity);
-            reader.Read(out leverage);
-            reader.Read(out limitPrice);
+            quantity = ReadIntArg(reader);
+            leverage = ReadDoubleArg(reader);
+            limitPrice = ReadDoubleArg(reader);
 
             OrderRequest request = new OrderRequest();
             request.AssetId = assetId;
@@ -1298,9 +1331,9 @@ namespace FinanceExchange
 
             reader.Read(out assetId);
             reader.Read(out side);
-            reader.Read(out quantity);
-            reader.Read(out leverage);
-            reader.Read(out limitPrice);
+            quantity = ReadIntArg(reader);
+            leverage = ReadDoubleArg(reader);
+            limitPrice = ReadDoubleArg(reader);
 
             OrderRequest request = new OrderRequest();
             request.AssetId = assetId;
@@ -1348,8 +1381,8 @@ namespace FinanceExchange
             int quantity;
             double limitPrice;
             reader.Read(out positionId);
-            reader.Read(out quantity);
-            reader.Read(out limitPrice);
+            quantity = ReadIntArg(reader);
+            limitPrice = ReadDoubleArg(reader);
 
             string error;
             if (!ExchangeStore.PlaceCloseAuctionOrder(positionId, quantity, limitPrice, out error))
@@ -1427,7 +1460,7 @@ namespace FinanceExchange
             string positionId;
             int quantity;
             reader.Read(out positionId);
-            reader.Read(out quantity);
+            quantity = ReadIntArg(reader);
 
             string error;
             ExchangeStore.SyncExternalCash(PlayerMoneyBridge.GetMoney(EntityManager, m_CitySystem));
@@ -1483,6 +1516,12 @@ namespace FinanceExchange
             {
                 ExchangeStore.ReportMessage("Close warning: player money is unavailable");
             }
+
+            // A009 审查（P5）：一键全平与其余 6 个交易入口（OnPlaceOrder / OnPlaceAuctionOrder /
+            // OnPlaceCloseAuctionOrder / OnCancelAuctionOrder / OnCancelSealedOrder / OnClosePosition）
+            // 保持一致 —— 全平后立即落盘，否则在下一次逐拍自动保存前强杀进程会让
+            // 持仓复活而钱包侧已经被 ApplyDelta 动过。
+            SaveNow();
         }
 
         private static void OnSetPaused(IJsonReader reader)
@@ -1521,7 +1560,7 @@ namespace FinanceExchange
             }
 
             double percent;
-            reader.Read(out percent);
+            percent = ReadDoubleArg(reader);
 
             Setting setting = Setting.Current;
             if (setting == null)

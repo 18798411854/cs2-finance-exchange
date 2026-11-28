@@ -201,7 +201,9 @@ namespace FinanceExchange
                 setting == null ? 1.5d : setting.BankDepositRateBasePercent,
                 setting == null ? 6d : setting.BankLoanRateBasePercent,
                 setting == null ? 3d : setting.BankCreditSpreadPercent,
-                setting == null ? 0.25d : setting.BankCreditLimitFactor,
+                // A009 审查（P9）：兜底默认值与 Setting 声明 / SetDefaults 的 0.5 保持同源
+                //（旧兜底 0.25 会让 Setting.Current 恰为空的极短窗口里授信强度腰斩）。
+                setting == null ? 0.5d : setting.BankCreditLimitFactor,
                 setting == null || setting.BankAccrueDaily);
 
             // 契约 §二十 v2.7：市债券设置（每 tick 推入 ⇒ 立即生效；越界由 Normalize 夹取）。

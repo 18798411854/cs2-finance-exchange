@@ -1542,6 +1542,8 @@ export const makeFullSnapshot = (): ExchangeSnapshot => ({
     fundLimit: 3,
     fundUnlockLevel: 3,
     fundPoolAvailable: 1,
+    // A010：存档暂停告警默认 0（横幅不显示）；entry.tsx 用 __setValues 切 1 压警告条出现时的几何。
+    saveSuspended: 0,
     funds: [
       {
         fundId: "fund-1-742600",

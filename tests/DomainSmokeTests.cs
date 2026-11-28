@@ -429,6 +429,14 @@ internal static class DomainSmokeTests
         if (BackstopProbe.Fail > 0) { Console.WriteLine("[backstop FAIL] " + BackstopProbe.Fail); Environment.Exit(1); }
         s_Passed += BackstopProbe.Pass;
         Console.WriteLine("Backstop probe passed: " + BackstopProbe.Pass);
+
+        // ===== A009 全项目审查：关键缺陷修复的防回归断言 =====
+        // H1 挂账欠息不提前进市民 pending / 平仓结清经委托入账；
+        // M1 大宗锁仓穿透；中1 pending 在途金额随档往返（见 tests\ReviewFixProbe.cs）。
+        ReviewFixProbe.Run();
+        if (ReviewFixProbe.Fail > 0) { Console.WriteLine("[review-fix FAIL] " + ReviewFixProbe.Fail); Environment.Exit(1); }
+        s_Passed += ReviewFixProbe.Pass;
+        Console.WriteLine("Review fix probe passed: " + ReviewFixProbe.Pass);
     }
 
     /// <summary>

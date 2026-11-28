@@ -49,6 +49,7 @@ launcher-backups/
 uninstall-backups/
 disabled-pdx-mods/
 tmp-fixlogs/
+.temp/
 .screenshots/
 
 # 日志、数据库备份、压缩包

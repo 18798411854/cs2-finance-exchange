@@ -1284,6 +1284,39 @@ async function main(): Promise<void> {
   captureDiag("full", panel);
   await runPanelTabs("full", panel);
 
+  // ---------- 场景 A10（A010）：存档暂停警告条出现 / 消失 ----------
+  // 读档失败时持久层停写，此前玩家无感知；快照 ext.saveSuspended=1 必须给出可见警告，
+  // 恢复 0 后警告必须消失（不能卡死在面板上）。同时量一次横幅出现时的几何不越界。
+  {
+    const suspendedSnapshot = makeFullSnapshot();
+    suspendedSnapshot.ext = { ...(suspendedSnapshot.ext || {}), saveSuspended: 1 };
+    await applySnapshot(suspendedSnapshot);
+    await delay(400);
+    await nextFrame();
+    const bannerText = (panelElement() || document.body).textContent || "";
+    assert(
+      "full 存档暂停警告条出现",
+      bannerText.indexOf("自动存档已暂停") >= 0 && bannerText.indexOf("不会被保存") >= 0,
+      "ext.saveSuspended=1 时顶部没有出现「自动存档已暂停」警告横幅",
+    );
+    const suspendedPanel = panelElement();
+    if (suspendedPanel) {
+      runAudit("full-save-suspended", suspendedPanel);
+    }
+
+    const resumedSnapshot = makeFullSnapshot();
+    resumedSnapshot.ext = { ...(resumedSnapshot.ext || {}), saveSuspended: 0 };
+    await applySnapshot(resumedSnapshot);
+    await delay(400);
+    await nextFrame();
+    const afterResume = (panelElement() || document.body).textContent || "";
+    assert(
+      "full 存档暂停警告条消失",
+      afterResume.indexOf("自动存档已暂停") < 0,
+      "ext.saveSuspended 回 0 后警告横幅没有消失",
+    );
+  }
+
   // ---------- 场景 B：稀疏数据（新开局 / 旧版快照 ⇒ 全部走空状态） ----------
   await applySnapshot(makeSparseSnapshot());
   await delay(500);

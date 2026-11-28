@@ -34,9 +34,12 @@ namespace NaturalDisaster
         /// <summary>解析失败后的重试间隔（帧）；主模组晚加载时最多等 ~5 秒。</summary>
         private const int kRetryFrames = 300;
 
+        /// <summary>A009 审查（F4）：重试间隔的 wall-clock 等效值（300 帧 ≈ 5 秒，与 kRetryFrames 同源）。</summary>
+        private const int kRetryMilliseconds = 5000;
+
         // ===== 解析结果 =====
         private static bool s_Resolved;
-        private static int s_NextRetryFrame;
+        private static int s_NextRetryTick;
 
         private static MethodInfo s_TriggerMarketEvent;
         private static MethodInfo s_TriggerCustomMarketEvent;
@@ -362,12 +365,17 @@ namespace NaturalDisaster
                 return;
             }
 
-            if (s_NextRetryFrame != 0 && frame != 0 && frame < s_NextRetryFrame)
+            // A009 审查（F4）：旧节流条件 `frame != 0 && frame < s_NextRetryFrame` 对全部公共入口
+            // 恒为假（调用方全部传 0）⇒ 主模组缺失时每 tick 都会做全程序集枚举扫描
+            //（每秒 2-3 欠 GetAssemblies + 逐程序集 GetName 分配）。改为 wall-clock 节流，
+            // 间隔与 kRetryFrames 同源（5 秒）；接口与调用方保持不变。
+            int now = Environment.TickCount;
+            if (s_NextRetryTick != 0 && now - s_NextRetryTick < 0)
             {
                 return;
             }
 
-            s_NextRetryFrame = frame + kRetryFrames;
+            s_NextRetryTick = now + kRetryMilliseconds;
 
             try
             {

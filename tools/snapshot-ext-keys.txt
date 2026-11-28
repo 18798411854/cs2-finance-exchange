@@ -371,3 +371,12 @@ fundReportReturn
 fundReportPnl
 fundReportFee
 fundReportFlow
+
+# --- save suspension notice (A010, 2026-11-29): 1 key ---
+# Mirror of Game-layer ExchangePersistence suspension state; pushed to
+# ExchangeStore.SetSaveSuspended on Suspend/Resume, surfaced in the UI as a
+# "progress is no longer being saved" warning banner. Written as 1/0.
+saveSuspended
+
+
+AI生成

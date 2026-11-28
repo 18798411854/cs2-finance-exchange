@@ -51,11 +51,16 @@ namespace FinanceExchange
         public static void SuspendSaves(string cityName)
         {
             s_SuspendedCity = cityName;
+            // A010：同步镜像给领域层（快照经 ext.saveSuspended 下发，界面显示
+            // 「进度不再写入」警告横幅；此前玩家对落盘保护完全无感知）。
+            ExchangeStore.SetSaveSuspended(true);
         }
 
         public static void ResumeSaves()
         {
             s_SuspendedCity = null;
+            // 与 SuspendSaves 对称：解除时同步镜像（读档成功 / 缺档新开后恢复落盘）。
+            ExchangeStore.SetSaveSuspended(false);
         }
 
         /// <summary>

@@ -40,6 +40,19 @@ namespace FinanceExchange.Domain
         /// </summary>
         public Func<string, double> ExternalHeldSharesProvider;
 
+        /// <summary>
+        /// 欠息真实现金结清时的一次性上报（金额 &gt; 0 才触发）。
+        ///
+        /// 背景（A009 审查 H1）：融资利息在日结 <c>ExchangeStore.SettleFinanceInterest</c> 里，
+        /// 玩家现金不足时只把利息挂进 <see cref="Position.AccruedInterest"/>（玩家的钱并未被扣走）；
+        /// 旧实现却把**全额**利息 Queue 给市民资金池 —— 挂账部分从未从玩家身上收到过，
+        /// 市民却已入账，等于凭空印钱（且计入 income 通道后守恒探针完全测不出）。
+        /// 修复口径：日结只对市民入账「实际扣现」部分；挂账部分延迟到平仓结清
+        /// （releasedInterest 真正从钱包扣走）时经本回调入账。
+        /// 默认 null ⇒ 域测试 / 独立使用 TradingEngine 的路径行为不变。
+        /// </summary>
+        public Action<double> AccruedInterestSettled;
+
         /// <summary>两融口径的股票上限（仅用于超限仓标记；真正的夹取在 ExchangeStore.LeverageCapFor）。</summary>
         private const double kStockLeverageCapForTag = LeverageMarginRules.kStockLeverageCap;
         private int m_NextFillId;
@@ -580,6 +593,9 @@ namespace FinanceExchange.Domain
             // 存档里带入的非零 SettledPnl 就会让玩家平仓时少拿这笔钱。
             // 欠息结算：现金不足时滚入 AccruedInterest 的融资利息此前从未从玩家身上扣走，
             // 平仓这里按比例一次性结清（全平 = 全部欠息），否则等于白送融资成本。
+            // 结清的这部分是真实现金流出（walletDelta 扣减），经 AccruedInterestSettled
+            // 上报给钱方（市民资金池的融出收益）——日结挂账时欠息并未对市民入账，
+            // 只有这里真扣到钱才入账，否则欠息部分就成了凭空印钱。
             double releasedInterest = position.AccruedInterest * ratio;
             // 平仓同样收取交易手续费。
             double closingNotional = executionPrice * closeQuantity * position.Multiplier;
@@ -588,14 +604,27 @@ namespace FinanceExchange.Domain
             double regulatorTax = ComputeRegulatorTax(closingNotional, stampDutyPercent);
             walletDelta = releasedMargin + pnl - releasedInterest - fee - regulatorTax;
 
+            // M1 修复：锁定量只在「卖出量吃进锁定份额」时才按差额扣减。
+            // 旧实现无条件 `LockedQuantity -= closeQuantity`：大宗锁仓（Locked=满仓）后
+            // 同标的市价加仓合并成混合仓（Quantity=锁定+新买），卖出非锁定部分时
+            // 锁定量被同步喍空，剩余锁定份额在限售期内全部可卖——限售规则被穿透。
+            // 非强平卖出已被上方闸门限制在 Quantity-lockedQuantity 内（全卖非锁定股）；
+            // 强平允许卖穿锁定份额，超出非锁定部分才消耗锁定。
+            int lockedConsumed = Math.Max(0, closeQuantity - (position.Quantity - lockedQuantity));
+
             position.Quantity -= closeQuantity;
             position.Margin -= releasedMargin;
             position.Borrowed = Math.Max(0d, position.Borrowed * (1d - ratio));
             position.AccruedInterest = Math.Max(0d, position.AccruedInterest - releasedInterest);
-            position.LockedQuantity = Math.Max(0, position.LockedQuantity - closeQuantity);
+            position.LockedQuantity = Math.Max(0, position.LockedQuantity - lockedConsumed);
             if (position.Quantity <= 0)
             {
                 m_Positions.Remove(position);
+            }
+
+            if (releasedInterest > 0d && AccruedInterestSettled != null)
+            {
+                AccruedInterestSettled(releasedInterest);
             }
 
             m_Account.Cash += releasedMargin + pnl - releasedInterest - fee - regulatorTax;

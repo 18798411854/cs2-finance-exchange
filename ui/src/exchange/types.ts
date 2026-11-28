@@ -1250,6 +1250,12 @@ export interface ExchangeSnapshotExt {
   fundUnlockLevel?: number;
   /** 市民资金池是否启用（0/1）；未启用时外部申购/赎回与盈亏对冲暂停。 */
   fundPoolAvailable?: number;
+  /**
+   * A010：本城市自动存档是否已暂停（0/1）。读档失败（损坏/空档/版本过高）时
+   * 持久层 SuspendSaves 保护原文件不写穿，前端据此显示「进度不再写入」警告横幅。
+   * 老快照缺失 ⇒ undefined ⇒ 不显示（与旧版行为一致）。
+   */
+  saveSuspended?: number;
 
   // ===== 城市托底基金（真实持仓，2026-11-29）=====
   // 与基金经理的模拟现金仓完全分开：这里持有真实股份，已占用总股本可买池。

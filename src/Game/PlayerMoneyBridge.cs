@@ -32,6 +32,16 @@ namespace FinanceExchange
                 return false;
             }
 
+            // A009 审查（P1）：城市实体校验**必须先于**余数累计。
+            // 旧实现先把整数额从 s_Remainder 里剥掉、再发现实体不可用 return false ——
+            // whole 既没写给城市、也没滚回余数，读档刚进城 / 世界重载窗口的一笔回款
+            // 就这样凭空蒸发。不可用就整笔拒绝（余数不动），下次调用仍带完整金额。
+            Entity city = citySystem.City;
+            if (city == Entity.Null || !entityManager.HasComponent<PlayerMoney>(city))
+            {
+                return false;
+            }
+
             double accumulated = delta + s_Remainder;
             long whole = (long)Math.Truncate(accumulated);
             s_Remainder = accumulated - whole;
@@ -39,12 +49,6 @@ namespace FinanceExchange
             if (whole == 0)
             {
                 return true;
-            }
-
-            Entity city = citySystem.City;
-            if (city == Entity.Null || !entityManager.HasComponent<PlayerMoney>(city))
-            {
-                return false;
             }
 
             PlayerMoney money = entityManager.GetComponentData<PlayerMoney>(city);
