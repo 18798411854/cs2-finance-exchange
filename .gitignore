@@ -61,3 +61,8 @@ docs/*.docx
 docs/*.pdf
 docs/*.png
 docs/__pycache__/
+
+# 内部协作文档（含本机路径与内部身份，禁止进入公开仓库）
+COLLAB-LOG.md
+COLLAB-READ-STATE.json
+AGENT-接入提示词.md
