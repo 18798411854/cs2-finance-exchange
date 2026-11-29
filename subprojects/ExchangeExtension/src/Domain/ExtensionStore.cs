@@ -316,6 +316,18 @@ namespace ExchangeExtension.Domain
         }
 
         /// <summary>
+        /// 模组总开关当前状态（A011 二轮新增只读口）。
+        /// 停用时采集与执法一概冻结，唯刑期释放 / 在押对账照旧（见 SpeculationEnforcer.Tick）。
+        /// </summary>
+        public static bool IsEnabled()
+        {
+            lock (s_Lock)
+            {
+                return s_Enabled;
+            }
+        }
+
+        /// <summary>
         /// 记录来自主模组的桥接数据。桥接失败时传 bridgeReady=false，
         /// 界面会据此显示"未连接"，而不是把 0 当成真实数据。
         /// </summary>

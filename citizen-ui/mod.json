@@ -2,7 +2,7 @@
     "id":  "CitizenFinance",
     "displayName":  "市民金融 / Citizen Finance",
     "author":  "大a掌舵人",
-    "version":  "0.8.4",
+    "version":  "0.8.5",
     "description":  "Tracks citizen wealth, market participation and service fees, and feeds them into the exchange as citizen flow data.",
     "isCodeMod":  true,
     "dependencies":  [

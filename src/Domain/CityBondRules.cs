@@ -11,6 +11,8 @@ namespace FinanceExchange.Domain
         public const string InsufficientFunds = "insufficientFunds";     // 买不起
         public const string InsufficientHolding = "insufficientHolding"; // 卖超过持有
         public const string NoActiveBond = "noActiveBond";               // 当前没有在发的债券
+        /// <summary>上一期债券仍未了结（在发或还有未兑付持仓）—— A011 二轮新增。</summary>
+        public const string BondNotSettled = "bondNotSettled";
     }
 
     /// <summary>市债券设置（契约 §二十 v2.7）。</summary>

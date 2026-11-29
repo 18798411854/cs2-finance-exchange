@@ -8243,6 +8243,12 @@ internal static class DomainSmokeTests
         ExchangeStore.ResetAll(1000000d);
         ExchangeStore.SetCityName("Loan Approval City");
         ExchangeStore.SetCitizenLoanSettings(true, 8d, 7, 5d, 0, true, 0.05d);
+        // （A011 二轮配套）显式关闭政策性核销（默认 LoanWriteOffDays=90）以隔离本段关注点。
+        // 本段验证「RequireApproval 下不自动拍卖」；term=7 天的贷款违约挂账到第 97 天会
+        // 触发 90 天强制核销并入处置记录缓冲，与「审批模式下 records==0」的观察口径相混。
+        // 修复前该路径被「到期后分期继续跑把本金洗光」掩盖（贷款活不过 40 天）；
+        // M4 修复（到期停分期）后贷款真实存活到核销日，需要显式关闸排除此项。
+        ExchangeStore.SetCitizenLoanWriteOffDays(0);
         // 契约 §二十三 v3.21：**审批方式必须显式造前置**。
         // 它是「设置项」而不是存档状态（A 修复：ImportCitizenLoanState 不再从存档回填，
         // 一律回落到 `LoanApprovalMode.ProductDefault` = Manual），而 `ResetAll` 也不复位它
@@ -13907,6 +13913,10 @@ internal static class DomainSmokeTests
         Assert(Math.Abs(delta) <= 0.0001d, "A rejected order must not move money");
 
         // 平仓必须仍然可行：否则退市会把玩家已有持仓**永久锁死**。
+        // （A011 二轮复核注）「批准后玩家持仓保留为退市冰冻仓、可见可平仓离场」是本模组
+        // 刻意设计（TestDelistedAssetStopsTrading ⑦ 同立场 + ApproveMerger 内注释
+        // 「玩家持仓刻意保留原通道」+ 冲击收口对 Delisted 早退的配套实现）：
+        // 自动兑付只属于套利自动路径；审批模式下保留玩家的处置选择权。
         if (heldPositionId != null)
         {
             // 平掉**剩余全部**股数：真实 A 股允许零股卖出，平仓不受"整手"约束（本用例正验证这一点）。

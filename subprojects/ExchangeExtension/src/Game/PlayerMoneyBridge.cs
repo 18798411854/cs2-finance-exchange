@@ -50,6 +50,16 @@ namespace ExchangeExtension
                 return false;
             }
 
+            // （A011 二轮，与主模组 A009 P1 同款修法）先校验城市实体，再消化余数：
+            // 此前余数先截断、后查实体 —— 实体缺失时 return false，但整数部分已经
+            // 从余数链里被扣掉（既没入账也不再保留），反复调用会把整数额偷偷吞掉。
+            // 现在实体不可用 ⇒ 整笔 delta 原样退回、余数不动，等下一次调用重试。
+            Entity city = citySystem.City;
+            if (city == Entity.Null || !entityManager.HasComponent<PlayerMoney>(city))
+            {
+                return false;
+            }
+
             double accumulated = delta + s_Remainder;
             int whole = (int)Math.Truncate(accumulated);
             s_Remainder = accumulated - whole;
@@ -57,12 +67,6 @@ namespace ExchangeExtension
             if (whole == 0)
             {
                 return true;
-            }
-
-            Entity city = citySystem.City;
-            if (city == Entity.Null || !entityManager.HasComponent<PlayerMoney>(city))
-            {
-                return false;
             }
 
             PlayerMoney money = entityManager.GetComponentData<PlayerMoney>(city);

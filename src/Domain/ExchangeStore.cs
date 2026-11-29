@@ -619,6 +619,15 @@ namespace FinanceExchange.Domain
             //（这样"停牌 1 个游戏日"在下一个日结就能复牌）。
             SettleAbnormalMove(metrics);
 
+            // （A011 二轮）当日的龙虎榜席位累计（s_LeaderboardDailyDelta）在跨日榜结算
+            //（SettleLeaderboard）与异动强制上榜（ForceLeaderboardEntryForAbnormal）都消费完之后，
+            // 才在这里统一清零 —— 此前清得太早（结算完立刻清），跨日那拍的异动上榜席位恒空。
+            if (s_LeaderboardFlushDeltaPending)
+            {
+                s_LeaderboardDailyDelta.Clear();
+                s_LeaderboardFlushDeltaPending = false;
+            }
+
             // 上市公司增发 / 回购注销（CapitalActionRules）——**每日结算一次**，系统随机触发。
             // 排在最后：它要用"当日收盘价 vs 基期价"与"连续涨跌日数"判定，
             // 并把股本、限售股、市民持仓、可买量一起改掉（界面下一帧就能看到总股本变化）。
@@ -5659,7 +5668,7 @@ namespace FinanceExchange.Domain
 
                 if (!(faceValue > 0d) || double.IsNaN(faceValue) || double.IsInfinity(faceValue))
                 {
-                    return "面值必须大于 0。";
+                    return RecordBondOperation(CityBondStatus.InvalidAmount, 0d);
                 }
 
                 double avg = AverageClose20(asset);
@@ -9631,8 +9640,15 @@ namespace FinanceExchange.Domain
                     // 两边口径不同。平仓单未成交时按 §七 A「限价单当日有效」留在挂单簿里，
                     // 盘中价格触及即按现价成交（`WorkAuctionLimitOrders`），收盘未成交则当日失效、
                     // 持仓自动解冻。这样既沿用现有口径，也不改动封单（Sealed*）那条线。
-                    bool sealBuy = order.Side == AuctionSide.Buy && atLimitUp && order.Intent != AuctionIntent.Close;
-                    bool sealSell = order.Side == AuctionSide.Sell && atLimitDown && order.Intent != AuctionIntent.Close;
+                    // （A011 二轮硬修）限价门槛转封单：只有「愿意按板价成交」的剩余量才封板。
+                    // 限价低于涨停价的买单在板上本来就不可能成交，却曾被无条件转成封单并按
+                    // 板后盘口价成交——10 元的限价买单被按 15 元涨停价强买，限价保护失效。
+                    // 现在加门槛：买侧限价须 ≥ 涨停价（市价单 Price≤0 视为无约束，可封板），
+                    // 其余保留为「当日有效的限价单」（§六 ⑩ 原语义），盘中价格回落触及即成交。
+                    bool buysAtBoard = order.Price <= 0.000001d || order.Price >= limitUp - 0.000001d;
+                    bool sellsAtBoard = order.Price <= 0.000001d || order.Price <= limitDown + 0.000001d;
+                    bool sealBuy = order.Side == AuctionSide.Buy && atLimitUp && buysAtBoard && order.Intent != AuctionIntent.Close;
+                    bool sealSell = order.Side == AuctionSide.Sell && atLimitDown && sellsAtBoard && order.Intent != AuctionIntent.Close;
                     if (sealBuy || sealSell)
                     {
                         // 市民的额度在挂集合竞价单时已经校验过，这里不再重复校验（重放校验会因
@@ -17282,6 +17298,18 @@ namespace FinanceExchange.Domain
                     return RecordBondOperation(CityBondStatus.InvalidAmount, 0d);
                 }
 
+                // （A011 二轮硬修）旧券还有未兑付持仓时禁止发新券：
+                // 此前这里无条件 `s_Bond = new CityBondState()` —— 旧券玩家/市民面值未兑付时
+                // 再发一笔，PlayerHolding 与 CitizenHolding 被整券对象替换直接蒸发
+                //（本金+应计利息全丢）。仅拦「有持仓」的覆盖：无人持有的旧券允许被
+                // 新券直接替换（无损失，且「设置立即生效、随时改票息重发」是既有契约，
+                // 见 TestCityBondSettings 连发三次断言）。自动续发线（AutoIssueBondIfNeeded）
+                // 只在 !Active 时触发，不受伤。
+                if (s_Bond.PlayerHolding > 0.01d || s_Bond.CitizenHolding > 0.01d)
+                {
+                    return RecordBondOperation(CityBondStatus.BondNotSettled, 0d);
+                }
+
                 double cap = CityBondRules.IssueCap(s_Metrics == null ? 0d : s_Metrics.Treasury, s_BondSettings);
                 if (cap <= 0d)
                 {
@@ -17653,6 +17681,13 @@ namespace FinanceExchange.Domain
         private static readonly Dictionary<string, double> s_LeaderboardHeldShares =
             new Dictionary<string, double>(StringComparer.Ordinal);
 
+        /// <summary>
+        /// （A011 二轮）跨日榜结算后是否还有待清的当日席位累计。置位后由 ApplyCityTick
+        /// 在 SettleAbnormalMove（异动强制上榜消费席位数据）之后统一清
+        /// s_LeaderboardDailyDelta——修「清得太早致异动上榜席位恒空」。
+        /// </summary>
+        private static bool s_LeaderboardFlushDeltaPending;
+
         /// <summary>龙虎榜设置推入（开关 / 三阈值 / 保留天数 / 玩家门槛 / Top N）。</summary>
         public static void SetLeaderboardSettings(bool enabled, double changePct, double turnoverPct, double cumulativePct, int keepDays, double playerThreshold, int maxRows)
         {
@@ -17858,7 +17893,11 @@ namespace FinanceExchange.Domain
                 }
 
                 s_PlayerLeaderboardNotional = 0d;
-                s_LeaderboardDailyDelta.Clear();
+                // （A011 二轮）这里不清 s_LeaderboardDailyDelta：同一游戏日的日结段还有
+                // SettleAbnormalMove → ForceLeaderboardEntryForAbnormal 要消费当日席位数据；
+                // 立刻清会让跨日那拍的异动上榜席位恒空（买卖席位全 0）。改为打标志，
+                // 由 ApplyCityTick 在异动结算之后统一清零（见 s_LeaderboardFlushDeltaPending）。
+                s_LeaderboardFlushDeltaPending = true;
                 s_Leaderboard.InsertRange(0, fresh);
                 LeaderboardRules.PruneToKeepDays(s_Leaderboard, s_LeaderboardSettings);
                 if (fresh.Count > 0)
@@ -18075,6 +18114,8 @@ namespace FinanceExchange.Domain
         private static int s_LoanApprovalMode = LoanApprovalMode.Auto;
         /// <summary>Pending loan applications (bounded to 20, oldest evicted).</summary>
         private static List<CitizenLoanApplication> s_LoanApplications = new List<CitizenLoanApplication>();
+        /// <summary>最近一次产生申请的游戏日（A011 二轮：Manual 模式日界闸，防同日刷满 20 条）。</summary>
+        private static int s_LoanApplicationQueuedDay = -1;
         /// <summary>Approval history (bounded to 100, oldest dropped).</summary>
         private static List<CitizenLoanDecisionRecord> s_LoanApprovalHistory = new List<CitizenLoanDecisionRecord>();
         private static int s_LoanApplicationCounter;
@@ -18146,6 +18187,32 @@ namespace FinanceExchange.Domain
         {
             if (metrics == null || s_LoanDueDay < 0 || s_LoanPortfolio.PrincipalOutstanding <= 0.01d)
             {
+                return;
+            }
+
+            // （A011 二轮硬修）逾期后欠息冻结，不再计提也不被覆盖：
+            // 1) 逾期即违约，违约金已一次性计提（SettleCitizenLoans ③），主张进入
+            //    处置链（宽限/拍卖/核销），欠息停滚是银行实务口径；
+            // 2) 腐蚀根因：下方覆盖式预提按 30 天窗口回卷——`elapsed` 每过 30 天归零重算，
+            //    已计提未结的当期利息被新一轮预提直接覆盖蒸发（玩家收入侧真金白银损失）。
+            //    到期即停 ⇒ 最后一个窗口的预提值原样冻结，回卷蒸发路径整体消失。
+            // 口径与 IsOverdue 一致：到期日当天仍可计提。
+            // ⚠️ 冻结只作用于「利息覆盖」；明细行每日报刷的「逾期 N 天」（v3.22）必须照跑——
+            //    玩家面板的逾期天数不允许因欠息冻结而停在 0。
+            if (CitizenLoanRules.IsOverdue(metrics.DayIndex, s_LoanDueDay))
+            {
+                if (s_LoanBook.Count > 0)
+                {
+                    int frozenOverdueDays = LoanBookOverdueDays();
+                    for (int i = 0; i < s_LoanBook.Count; i++)
+                    {
+                        if (s_LoanBook[i] != null)
+                        {
+                            s_LoanBook[i].OverdueDays = frozenOverdueDays;
+                        }
+                    }
+                }
+
                 return;
             }
 
@@ -18227,12 +18294,22 @@ namespace FinanceExchange.Domain
                 return;
             }
 
+            // （A011 二轮硬修）日界闸：每个游戏日至多产生一条申请。
+            // 此前无任何日界判定：SettleCitizenLoans 每个行情 tick 都调一次（一天多拍），
+            // 同一天即可刷满 kMaxLoanApplications=20 条同日申请——「批量批准」会一次性
+            // 放出 20 倍额度，与「市民每天来申请」的叙事完全脱节。
+            if (s_LoanApplicationQueuedDay == metrics.DayIndex)
+            {
+                return;
+            }
+
             double principal = CitizenLoanRules.LendingPrincipal(0.05d, metrics.Treasury, s_LoanSettings);
             if (principal <= 0d)
             {
                 return;
             }
 
+            s_LoanApplicationQueuedDay = metrics.DayIndex;
             s_LoanApplicationCounter += 1;
             CitizenLoanApplication application = new CitizenLoanApplication();
             application.ApplicationId = "loan-app-" + metrics.DayIndex.ToString() + "-" + s_LoanApplicationCounter.ToString();
@@ -18881,14 +18958,24 @@ namespace FinanceExchange.Domain
 
                 double recoveredTotal = 0d;
                 double writeOffTotal = 0d;
-                for (int i = s_PendingDisposals.Count - 1; i >= 0; i--)
+                // （A011 二轮硬修）逐条处置时不能用倒序索引删：ApplyDisposal 尾部的
+                // CompleteLoanCycleIfSettled 会在「本金清零」时按 H4 口径清空整只队列，
+                // 循环内的 RemoveAt(i) 会踩空越界。改为先快照、逐条处置后按引用移除
+                //（若该条已被结清批量清掉，Remove 是无操作，天然安全）。
+                List<PendingDisposal> snapshot = new List<PendingDisposal>(s_PendingDisposals);
+                for (int i = 0; i < snapshot.Count; i++)
                 {
                     double recovered;
                     double writeOff;
-                    ApplyDisposal(s_PendingDisposals[i], out recovered, out writeOff);
+                    if (snapshot[i] == null)
+                    {
+                        continue;
+                    }
+
+                    ApplyDisposal(snapshot[i], out recovered, out writeOff);
                     recoveredTotal += recovered;
                     writeOffTotal += writeOff;
-                    s_PendingDisposals.RemoveAt(i);
+                    s_PendingDisposals.Remove(snapshot[i]);
                 }
 
                 s_LastAuctionStatus = CitizenLoanStatus.Ok;
@@ -18945,8 +19032,11 @@ namespace FinanceExchange.Domain
 
                 double recovered;
                 double writeOff;
-                ApplyDisposal(s_PendingDisposals[index], out recovered, out writeOff);
-                s_PendingDisposals.RemoveAt(index);
+                // （A011 二轮硬修）同 AuctionAllPending：ApplyDisposal 结清时可能整队被清，
+                // 不能再用处置前的 index RemoveAt（踩空越界）；按引用移除。
+                PendingDisposal disposal = s_PendingDisposals[index];
+                ApplyDisposal(disposal, out recovered, out writeOff);
+                s_PendingDisposals.Remove(disposal);
                 s_LastAuctionStatus = CitizenLoanStatus.Ok;
                 s_LastAuctionRecovered = recovered;
                 s_LastAuctionWriteOff = writeOff;
@@ -18990,6 +19080,17 @@ namespace FinanceExchange.Domain
                         }
 
                         target.CitizenHoldingQuantity -= shares;
+                        // （A011 二轮硬修）数量与市值必须同步扣减，否则股份会「复活」：
+                        // MarketEngine 每拍用 CitizenHoldingValue / Price 反推覆盖 Quantity，
+                        // 只扣 Quantity 的话，卖掉的抵押品下一拍就被市值原样推回——
+                        // 同一笔违约抵押品可被反复拍卖，s_PendingWalletDelta 反复把
+                        // 拍卖所得打进玩家钱包（货币增发），BadDebt 也重复累计。
+                        // 扣减额 = 卖出股数 × 成交前价（账面市值口径），底夹到 0。
+                        target.CitizenHoldingValue -= shares * priceBefore;
+                        if (target.CitizenHoldingValue < 0d)
+                        {
+                            target.CitizenHoldingValue = 0d;
+                        }
                     }
                 }
             }
@@ -19052,7 +19153,15 @@ namespace FinanceExchange.Domain
         private static MarketAsset FindLiquidAsset()
         {
             MarketAsset best = null;
-            double bestVolume = -1d;
+            // （A011 二轮硬修）挑选标准从「成交量 Volume 最大」改为「市民可卖市值最大」。
+            // 旧口径的实锤缺陷：内置标的的 Volume 是初始常数（远大于真实成交标的的
+            // 每日量纲），恒为「最流动」，但其市民持仓 ≈0 —— 拍卖打出去的回收额
+            // 实际只卖掉零星碎股，账面却按全额 recovered 给玩家钱包入账
+            //（抵押品根本没有真实卖出 = 凭空印钱的另一半链条），
+            // 且市民持仓几乎毫发无损，同一抵押品下轮违约可以再拍卖一次。
+            // 按 Price × CitizenHoldingQuantity 挑最大者：真正持有市民筹码的标的
+            // 才是能承接拍卖卖出的「最流动」标的。
+            double bestHoldingValue = -1d;
             for (int i = 0; i < s_Market.Assets.Count; i++)
             {
                 MarketAsset asset = s_Market.Assets[i];
@@ -19061,9 +19170,15 @@ namespace FinanceExchange.Domain
                     continue;
                 }
 
-                if (asset.Volume > bestVolume)
+                double holdingValue = asset.Price * asset.CitizenHoldingQuantity;
+                if (double.IsNaN(holdingValue) || double.IsInfinity(holdingValue) || holdingValue <= 0d)
                 {
-                    bestVolume = asset.Volume;
+                    continue;
+                }
+
+                if (holdingValue > bestHoldingValue)
+                {
+                    bestHoldingValue = holdingValue;
                     best = asset;
                 }
             }
@@ -19105,6 +19220,11 @@ namespace FinanceExchange.Domain
             // 正常还清 / 拍卖处置完 / 坏账核销都从这里收口，明细与借款人数一起归零。
             s_LoanBook.Clear();
             s_LoanPortfolio.BorrowerCount = 0;
+            // （A011 二轮硬修）结清时待处置队列一并清空，与 PrepayLoan / WriteOffOverdueLoan 同口径。
+            // 此前只有「分期还清」从 AdvanceInstallments 走到这里且未清队：旧主张残留在队列 ⇒
+            // 下一轮放贷后 BuildPendingDisposals（仅队列空时新建）永远造不出新处置项，
+            // 且新一轮违约后玩家仍可按旧轮主张手动触发拍卖 ⇒ 已消灭的贷款主张被二次清算（双花）。
+            s_PendingDisposals.Clear();
             if (dayIndex < 0)
             {
                 dayIndex = 0;
@@ -19923,6 +20043,17 @@ namespace FinanceExchange.Domain
                 return;
             }
 
+            // （A011 二轮硬修）贷款到期后分期立即停：到期未还即违约，交给违约处置链
+            // （逾期罚金 / 宽限 / 拍卖 / 核销），不再「每期慢慢洗掉违约本金」。
+            // 此前到期后分期照跑：每 30 天先息后本地把违约本金一点一点扣光——
+            // 违约贷款被自动洗白，等玩家批准拍卖时 TotalOwed 主张已大幅缩水甚至归零；
+            // 且与 H4（结清清待处置队列）叠加时队列生灭周期随机，下游断言被迫依赖
+            // 双花残留旧主张才能通过。口径与 IsOverdue 一致：到期日当天分期仍有效。
+            if (s_LoanDueDay >= 0 && CitizenLoanRules.IsOverdue(metrics.DayIndex, s_LoanDueDay))
+            {
+                return;
+            }
+
             int remainingPeriods = s_LoanInstallmentTotal - s_LoanInstallmentIndex;
             if (remainingPeriods < 1)
             {
@@ -20491,6 +20622,7 @@ namespace FinanceExchange.Domain
             // 而不是老旧的 Auto（Auto 直接放贷、不产生申请单）。游戏层每 tick 还会再用设置覆盖一次。
             s_LoanApprovalMode = LoanApprovalMode.ProductDefault;
             s_LoanApplicationCounter = 0;
+            s_LoanApplicationQueuedDay = -1;
             s_LoanBookCounter = 0;
             s_LoanDueDay = -1;
             s_LoanNextIssueDay = -1;
@@ -21160,6 +21292,7 @@ namespace FinanceExchange.Domain
                 // 表现为"市银行里看不到本城市民的贷款申请"。同时保证测试可确定性断言。
                 s_LoanApplications.Clear();
                 s_LoanApplicationCounter = 0;
+                s_LoanApplicationQueuedDay = -1;
                 s_LoanSettings = new CitizenLoanSettings();
                 s_LoanPortfolio = new CitizenLoanPortfolio();
                 s_LoanBook = new List<CitizenLoanEntry>();
@@ -21214,6 +21347,7 @@ namespace FinanceExchange.Domain
                 s_Leaderboard = new List<LeaderboardEntry>();
                 s_LeaderboardCloses.Clear();
                 s_LeaderboardDailyDelta.Clear();
+                s_LeaderboardFlushDeltaPending = false;
                 s_LeaderboardHeldShares.Clear();
                 s_LastLeaderboardDay = -1;
                 s_PlayerLeaderboardNotional = 0d;

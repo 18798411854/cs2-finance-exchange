@@ -258,8 +258,17 @@ internal static class FundIntegrationProbe
             fund.ReturnHistory = new List<double>();
             SetStablePrices(state);
         });
-        ExchangeStore.ApplyCityTick(Metrics(3));
-        Check("FI no performance fee below external high-water amount", Near(FindFund(secondId).PerfFeePaid, 0d));
+        // （A011 二轮修）改为**真正跑一遍结算**：此前用 Metrics(3) 推进，而本场景的
+        // 基准日 LastRebalanceDay=6 晚于 3 ⇒ 季度费用结算被整体跳过，PerfFeePaid 恒 0，
+        // 「外部高水位之下不计业绩报酬」这条断言从未真正执行过（恒真盲区）。
+        // 改成与上文首个场景同构的同日结算（day == LastRebalanceDay == 6），
+        // 并补一条「管理费照常计提」作锐度断言：结算确实跑了，业绩费为 0 才有判定力。
+        ExchangeStore.ApplyCityTick(Metrics(6));
+        FundRowView belowWater = FindFund(secondId);
+        Check("FI below-water management fee still accrues (settlement actually ran)",
+            belowWater != null && belowWater.MgmtFeePaid > 0d);
+        Check("FI no performance fee below external high-water amount",
+            Near(belowWater == null ? -1d : belowWater.PerfFeePaid, 0d));
         CheckInvariants("FI below high-water amount");
     }
 

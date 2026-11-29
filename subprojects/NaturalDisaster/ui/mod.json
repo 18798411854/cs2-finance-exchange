@@ -2,7 +2,7 @@
     "id":  "NaturalDisaster",
     "displayName":  "自然灾害 / Natural Disasters",
     "author":  "大a掌舵人",
-    "version":  "0.8.4",
+    "version":  "0.8.5",
     "description":  "Player-triggered natural disasters (tornado, hail storm, thunderstorm, building fire, forest fire, flood, tsunami) plus clearly-labelled simulated geological disasters (earthquake, meteor, sinkhole). Disasters really damage the city through the game\u0027s own event pipeline, and each one can push a market shock to the exchange (custom sector event when available, event catalogue as a fallback) with an in-game public record log.",
     "isCodeMod":  true
 }

@@ -400,7 +400,13 @@ namespace ExchangeExtension
                     m_LastEscorted += 1;
                 }
 
-                // ===== 3) 真的没收：扣减 Household.m_Resources（保底 0）=====
+                // ===== 3+4) 真的没收 + 等额入财政（A011 二轮：原子对）=====
+                // 口径与主模组 PlayerMoneyBridge 完全一致：沙盒无限资金模式下
+                // Add 不会真正改变余额，因此"只扣市民、不加财政"，但金额照常记录。
+                // （A011 二轮）入账失败（城市实体缺失 / 组件不存在）⇒ 回滚没收：
+                // 此前"先扣 Household.m_Resources、后 ApplyDelta"，两步之间失败会
+                // 扣了市民的钱却没进财政 —— 资金凭空消失（守恒破坏）。回滚后本次
+                // 判决照常记录（罚金按 0 计），下一轮执法可重试。
                 int confiscated = 0;
                 if (confiscation > 0
                     && householdEntity != Entity.Null
@@ -419,15 +425,15 @@ namespace ExchangeExtension
                         household.m_Resources -= deduct;
                         entityManager.SetComponentData(householdEntity, household);
                         confiscated = deduct;
-                    }
-                }
 
-                // ===== 4) 等额入财政 =====
-                // 口径与主模组 PlayerMoneyBridge 完全一致：沙盒无限资金模式下
-                // Add 不会真正改变余额，因此"只扣市民、不加财政"，但金额照常记录。
-                if (confiscated > 0)
-                {
-                    PlayerMoneyBridge.ApplyDelta(entityManager, GetCitySystem(), confiscated);
+                        if (!PlayerMoneyBridge.ApplyDelta(entityManager, GetCitySystem(), deduct))
+                        {
+                            household.m_Resources += deduct;
+                            entityManager.SetComponentData(householdEntity, household);
+                            confiscated = 0;
+                            ModDiagnostics.InfoThrottled("Law confiscation rolled back (city money unavailable)");
+                        }
+                    }
                 }
 
                 // ===== 5) 公示记录 =====
@@ -1239,6 +1245,16 @@ namespace ExchangeExtension
         {
             try
             {
+                // （A011 二轮硬修）模组总开关停用 ⇒ 债务死亡零动作。
+                // 停用分支（ExtensionRuntimeSystem 的 !enabled 早退）虽声称"不做任何采集与下发"，
+                // 但仍每游戏日调 RunLawEnforcement → 本方法；此处此前只查 EnableDebtDeath
+                // 设置项，玩家关掉模组后处决照常执行（与"停用就不动"的注释自相矛盾）。
+                // 刑期释放 / 在押对账在 Tick 内与执法分离，不受本门控影响。
+                if (!ExtensionStore.IsEnabled())
+                {
+                    return;
+                }
+
                 DebtDeathSettingsSnapshot settings = ExtensionStore.ResolveDebtDeathSettings();
                 if (settings == null || !settings.Enabled)
                 {

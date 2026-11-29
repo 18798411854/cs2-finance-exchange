@@ -22,6 +22,13 @@ internal static class ReviewFixProbe
         Scenario("settled accrued interest reaches citizen pending on close", TestSettledInterestReachesCitizens);
         Scenario("locked quantity survives selling unlocked shares", TestLockedQuantityNotConsumed);
         Scenario("pending citizen income survives save round-trip", TestPendingRoundTrip);
+        // A011 二轮（2026-11-29）：
+        Scenario("overdue installments stop after maturity (no default wash-out)", TestOverdueInstallmentsStop);
+        Scenario("accrued interest freezes after maturity (no 30-day rollback evaporation)", TestOverdueInterestFrozen);
+        Scenario("manual loan applications are gated per game day", TestLoanApplicationDayGate);
+        Scenario("city bond reissue is refused while holdings unsettled", TestBondReissueRefusedWithHoldings);
+        Scenario("stale save with leftover disposals clears on heal tick", TestStaleDisposalsClearedOnHeal);
+        Scenario("auction disposal decrements citizen value (no share resurrection)", TestAuctionDisposalSynchronizesValue);
         Console.WriteLine("Review fix probe passed: " + Pass.ToString()
             + ", failed: " + Fail.ToString());
     }
@@ -36,6 +43,7 @@ internal static class ReviewFixProbe
         {
             Fail++;
             Console.WriteLine("  FAIL  RF scenario " + name + ": " + exception.Message);
+            Console.WriteLine("    stack: " + (exception.StackTrace ?? "<null>"));
         }
     }
 
@@ -362,5 +370,293 @@ internal static class ReviewFixProbe
             }
         }
         return null;
+    }
+
+    // =====================================================================
+    // A011 二轮（2026-11-29）防回归探针
+    // =====================================================================
+
+    private static CityMetrics MetricsAt(int day, int tick, long treasury)
+    {
+        CityMetrics metrics = new CityMetrics();
+        metrics.TickIndex = tick;
+        metrics.DayIndex = day;
+        metrics.Population = 25000;
+        metrics.Treasury = treasury;
+        return metrics;
+    }
+
+    /// <summary>
+    /// A011 共用前置：放一笔贷款（Auto 模式、GraceDays=0、写销关闭）。
+    /// termDays=31（期限故意不取 30 的倍数：到期日当天预提窗口恰好回卷到零头，
+    /// 欠息会被覆盖归零——错开一天让「逾期后欠息非零」可被观测）。
+    /// Day 0 富裕放贷；第一期到期日（Day 31）由各场景自行破产推进。
+    /// </summary>
+    private static double SetupOverdueLoan(bool requireApproval)
+    {
+        ExchangeStore.ResetAll(1000000d);
+        ExchangeStore.SetCityName("Review Fix Loan City");
+        ExchangeStore.SetGameClock(1, 0);
+        ExchangeStore.SetTradingSessions(RegularSessions());
+        ExchangeStore.ConfigureMarketEvents(MarketEventMode.Off, 0d);
+        ExchangeStore.SetCitizenFlow(new CitizenFlowSummary());
+        ExchangeStore.SetCitizenLoanSettings(true, 8d, 31, 5d, 0, requireApproval, 0.5d);
+        ExchangeStore.SetCitizenLoanWriteOffDays(0);
+        ExchangeStore.SetCitizenLoanApprovalMode(LoanApprovalMode.Auto);
+        ExchangeStore.ApplyCityTick(MetricsAt(0, 0, 5000000L), BuildOptions());
+
+        double principal = ExchangeStore.LoanPortfolio().PrincipalOutstanding;
+        Check("RF A011 setup lends a loan", principal > 0d);
+        return principal;
+    }
+
+    // ==== A011-M4：到期后分期立即停（违约本金不被逐期洗白） + A011-M1：欠息冻结 ====
+
+    private static void TestOverdueInstallmentsStop()
+    {
+        double principal = SetupOverdueLoan(true);
+
+        // Day 31 是到期日（当天不逾期）：破产付不出第一期 ⇒ 本金原地未动。
+        ExchangeStore.ApplyCityTick(MetricsAt(31, 248, 0L), BuildOptions());
+        double principalOverdue = ExchangeStore.LoanPortfolio().PrincipalOutstanding;
+        Check("RF A011 M4 setup principal intact on maturity day",
+            Near(principalOverdue, principal, 0.01d));
+
+        // Day 32 起逾期；随后财政恢复（Day 60 是第二期分期日：旧实现会以充足
+        // 财政继续逐期把违约本金扣光 —— 即「违约被分期洗白」）。
+        ExchangeStore.ApplyCityTick(MetricsAt(32, 256, 0L), BuildOptions());
+        Check("RF A011 M4 overdue principal still outstanding",
+            ExchangeStore.LoanPortfolio().PrincipalOutstanding > 0.01d);
+
+        ExchangeStore.ApplyCityTick(MetricsAt(60, 480, 5000000L), BuildOptions());
+        Check("RF A011 M4 installments stop after maturity",
+            Near(ExchangeStore.LoanPortfolio().PrincipalOutstanding, principal, 0.01d),
+            "到期后分期仍在推进（违约本金被洗白）: "
+                + ExchangeStore.LoanPortfolio().PrincipalOutstanding.ToString("0.##"));
+
+        ExchangeStore.ApplyCityTick(MetricsAt(97, 776, 5000000L), BuildOptions());
+        Check("RF A011 M4 principal frozen far past maturity",
+            Near(ExchangeStore.LoanPortfolio().PrincipalOutstanding, principal, 0.01d),
+            "到期两个多月后违约本金仍应保持冻结: "
+                + ExchangeStore.LoanPortfolio().PrincipalOutstanding.ToString("0.##"));
+    }
+
+    private static void TestOverdueInterestFrozen()
+    {
+        SetupOverdueLoan(true);
+
+        // Day 31 是到期日（不逾期，预提跑到窗口头）；Day 32 起逾期 ⇒ 欠息冻结。
+        // Day 65 记基准值，再推到 Day 105（跨过 30 天预提窗口的回卷点）：
+        // 旧实现会按新窗口重新覆盖（欠息蒸发）。
+        ExchangeStore.ApplyCityTick(MetricsAt(31, 248, 0L), BuildOptions());
+        ExchangeStore.ApplyCityTick(MetricsAt(32, 256, 0L), BuildOptions());
+        double interest65;
+        double interestOverdue = ExchangeStore.LoanPortfolio().InterestReceivable;
+        Check("RF A011 M1 overdue interest exists", interestOverdue > 0d,
+            "逾期后欠息为零（term=31 场景下窗口错开应给 >0 预提）: " + interestOverdue.ToString("0.####"));
+
+        ExchangeStore.ApplyCityTick(MetricsAt(65, 520, 0L), BuildOptions());
+        interest65 = ExchangeStore.LoanPortfolio().InterestReceivable;
+        Check("RF A011 M1 interest frozen before window rollover",
+            Near(interest65, interestOverdue, 0.01d),
+            "欠息在窗口内被改动（overdue=" + interestOverdue.ToString("0.##")
+                + " day65=" + interest65.ToString("0.##") + "）");
+
+        ExchangeStore.ApplyCityTick(MetricsAt(105, 840, 0L), BuildOptions());
+        double interest105 = ExchangeStore.LoanPortfolio().InterestReceivable;
+        Check("RF A011 M1 interest does not evaporate across window rollover",
+            Near(interest105, interest65, 0.01d),
+            "跨 30 天窗口后欠息蒸发（day65=" + interest65.ToString("0.##")
+                + " day105=" + interest105.ToString("0.##") + "）");
+    }
+
+    // ==== A011-M3：Manual 模式申请日界闸（同日至多 1 条） ====
+
+    private static void TestLoanApplicationDayGate()
+    {
+        ExchangeStore.ResetAll(1000000d);
+        ExchangeStore.SetCityName("Review Fix App Gate City");
+        ExchangeStore.SetGameClock(1, 0);
+        ExchangeStore.SetTradingSessions(RegularSessions());
+        ExchangeStore.ConfigureMarketEvents(MarketEventMode.Off, 0d);
+        ExchangeStore.SetCitizenFlow(new CitizenFlowSummary());
+        ExchangeStore.SetCitizenLoanSettings(true, 8d, 90, 5d, 30, true, 0.5d);
+        ExchangeStore.SetCitizenLoanApprovalMode(LoanApprovalMode.Manual);
+
+        // 同一游戏日的第 1、2 拍：只允许产生 1 条申请
+        ExchangeStore.ApplyCityTick(MetricsAt(50, 400, 5000000L), BuildOptions());
+        int afterFirstTick = ExchangeStore.LoanApplications().Count;
+        ExchangeStore.ApplyCityTick(MetricsAt(50, 401, 5000000L), BuildOptions());
+        int afterSecondTick = ExchangeStore.LoanApplications().Count;
+        Check("RF A011 M3 first tick of the day queues one application", afterFirstTick == 1);
+        Check("RF A011 M3 same-day ticks must not queue another application",
+            afterSecondTick == afterFirstTick && afterSecondTick == 1,
+            "同一天第二拍又产生了申请（旧缺口：批量批准会放出 N 倍额度）: " + afterSecondTick);
+
+        // 跨天再拍：新的一天可以再产生 1 条
+        ExchangeStore.ApplyCityTick(MetricsAt(51, 402, 5000000L), BuildOptions());
+        Check("RF A011 M3 next day queues exactly one more",
+            ExchangeStore.LoanApplications().Count == 2);
+
+        // 冷却期内（本轮贷款已批）不再产生 —— 用同一个 tick 验证冻结仍稳定
+        ExchangeStore.ApplyCityTick(MetricsAt(51, 403, 5000000L), BuildOptions());
+        Check("RF A011 M3 day gate stays closed within the same day",
+            ExchangeStore.LoanApplications().Count == 2);
+    }
+
+    // ==== A011-M5：旧券有未兑付持仓时禁发新券（玩家持仓不被整券覆盖蒸发） ====
+
+    private static void TestBondReissueRefusedWithHoldings()
+    {
+        ExchangeStore.ResetAll(1000000d);
+        ExchangeStore.SetCityName("Review Fix Bond City");
+        ExchangeStore.SetGameClock(1, 0);
+        ExchangeStore.SetTradingSessions(RegularSessions());
+        ExchangeStore.ConfigureMarketEvents(MarketEventMode.Off, 0d);
+        ExchangeStore.SetCityBondSettings(true, 4d, 4d, 360, 0.5d, false);
+        ExchangeStore.SetCityBondAutoIssue(false);
+        ExchangeStore.ApplyCityTick(MetricsAt(0, 0, 5000000L), BuildOptions());
+
+        double cap = ExchangeStore.BondIssueCap;
+        Check("RF A011 M5 setup has cap", cap > 0d);
+        Check("RF A011 M5 first issue succeeds",
+            ExchangeStore.IssueBond(cap * 0.1d, 0) == CityBondStatus.Ok);
+        Check("RF A011 M5 buy succeeds", ExchangeStore.BuyBond(1000d) == CityBondStatus.Ok);
+        double holding = ExchangeStore.BondState().PlayerHolding;
+        Check("RF A011 M5 player holds the bond", holding > 0.01d);
+
+        Check("RF A011 M5 reissue refused while holdings unsettled",
+            ExchangeStore.IssueBond(cap * 0.2d, 1) == CityBondStatus.BondNotSettled,
+            "持有未兑付时再发新券未拒绝（旧缺陷：PlayerHolding 被整券覆盖蒸发）");
+
+        // 卖光持仓后，发行恢复正常
+        Check("RF A011 M5 sell back the holding",
+            ExchangeStore.SellBond(holding) == CityBondStatus.Ok);
+        Check("RF A011 M5 reissue allowed after settlement",
+            ExchangeStore.IssueBond(cap * 0.2d, 2) == CityBondStatus.Ok);
+    }
+
+    // ==== A011-H4：旧档残留待处置队列在自愈拍被清（防已消灭主张二次清算） ====
+
+    private static void TestStaleDisposalsClearedOnHeal()
+    {
+        ExchangeStore.ResetAll(1000000d);
+        ExchangeStore.SetCityName("Review Fix Stale City");
+        ExchangeStore.SetGameClock(1, 0);
+        ExchangeStore.SetTradingSessions(RegularSessions());
+        ExchangeStore.ConfigureMarketEvents(MarketEventMode.Off, 0d);
+        ExchangeStore.SetCitizenFlow(new CitizenFlowSummary());
+        ExchangeStore.ApplyCityTick(MetricsAt(0, 0, 5000000L), BuildOptions());
+
+        // 伪造「旧版本遗留」的矛盾状态：本金早已清零，但 DueDay 停在正数、
+        // 待处置队列还挂着一条旧主张。
+        ExchangeStateData state = ExchangeStore.ExportState();
+        Check("RF A011 H4 setup loan data exists", state.CitizenLoans != null);
+        state.CitizenLoans.DueDay = 100;
+        state.CitizenLoans.Portfolio.PrincipalOutstanding = 0d;
+        PendingDisposal stale = new PendingDisposal();
+        stale.CitizenId = "stale-defaulter";
+        stale.OwedPrincipal = 500d;
+        stale.OwedInterest = 30d;
+        stale.OwedPenalty = 5d;
+        state.CitizenLoans.PendingDisposals.Add(stale);
+        ExchangeStore.ImportState(state);
+
+        Check("RF A011 H4 leftover disposal imported",
+            ExchangeStore.GetPendingDisposals().Count == 1);
+
+        // 自愈拍：本金为零 ⇒ CompleteLoanCycleIfSettled 收口（stale-heal）⇒ 队列一并清空
+        ExchangeStore.ApplyCityTick(MetricsAt(101, 808, 5000000L), BuildOptions());
+        Check("RF A011 H4 stale disposals cleared on heal tick",
+            ExchangeStore.GetPendingDisposals().Count == 0,
+            "结清/自愈后旧主张仍残留队列（可被二次清算双花）");
+        Check("RF A011 H4 stale due day healed",
+            ExchangeStore.LoanDueDay == -1);
+    }
+
+    // ==== A011-H3：违约拍卖后市民持仓量与市值同减（股份不被引擎反推复活） ====
+
+    private static void TestAuctionDisposalSynchronizesValue()
+    {
+        ExchangeStore.ResetAll(1000000d);
+        ExchangeStore.SetCityName("Review Fix Auction City");
+        ExchangeStore.SetGameClock(1, 0);
+        ExchangeStore.SetTradingSessions(RegularSessions());
+        ExchangeStore.ConfigureMarketEvents(MarketEventMode.Off, 0d);
+        ExchangeStore.SetCitizenLoanSettings(true, 8d, 30, 5d, 0, false, 0.5d);
+        ExchangeStore.SetCitizenLoanWriteOffDays(0);
+        ExchangeStore.SetCitizenLoanApprovalMode(LoanApprovalMode.Auto);
+
+        // 市民资金流：给一个真实持仓池（可拍卖市值 > 0）
+        CitizenFlowSummary flow = new CitizenFlowSummary();
+        flow.ParticipationRate = 0.5d;
+        flow.NetFlow = 0.2d;
+        flow.ActiveTraders = 15000;
+        flow.TradingVolume = 800000d;
+        flow.AwarenessIndex = 0.7d;
+        flow.CitizenHoldingsValue = 24000000d;
+        flow.Revision = 1;
+        ExchangeStore.SetCitizenFlow(flow);
+        for (int day = 0; day <= 28; day++)
+        {
+            // 放贷基数放大（Treasury 5e7）：让违约主张（≈本金×1.05）显著大于
+            // 引擎每拍市民市值自适应的回补幅度，扣减信号不被噪声淹没。
+            ExchangeStore.ApplyCityTick(MetricsAt(day, day * 8, day == 0 ? 50000000L : 0L), BuildOptions());
+        }
+
+        double principal = ExchangeStore.LoanPortfolio().PrincipalOutstanding;
+        Check("RF A011 H3 setup lends a loan", principal > 0d);
+        double heldBefore = TotalCitizenHeldQuantity();
+        Check("RF A011 H3 citizens hold shares", heldBefore > 0d);
+
+        // Day 30 破产付不出第一期（当天不逾期），Day 31 逾期 + GraceDays=0 +
+        // RequireApproval=false ⇒ 自动拍卖在下一拍落地。
+        ExchangeStore.ApplyCityTick(MetricsAt(30, 240, 0L), BuildOptions());
+        ExchangeStore.ApplyCityTick(MetricsAt(31, 248, 0L), BuildOptions());
+
+        double heldAfterAuction = TotalCitizenHeldQuantity();
+        Check("RF A011 H3 auction sells citizen collateral (quantity drops)",
+            heldAfterAuction < heldBefore * 0.999d,
+            "拍卖未扣减市民持仓（before=" + heldBefore.ToString("0.##")
+                + " after=" + heldAfterAuction.ToString("0.##") + "）");
+
+        // 旧缺陷的「复活」形态：只扣 Quantity 时，引擎下一拍用未扣减的市值反推
+        //（Quantity = Value / Price）⇒ 一拍内回到拍卖前的量（缺口 100% 回填）。
+        // 修复后量与市值同步扣减，反推基础就是扣减后的值：一拍内的回填只应来自
+        // 市民资金池对目标市值的缓慢自适应（远小于缺口的一半）。
+        ExchangeStore.ApplyCityTick(MetricsAt(32, 256, 0L), BuildOptions());
+        double heldAfterOneTick = TotalCitizenHeldQuantity();
+        double gap = heldBefore - heldAfterAuction;
+        double refill = heldAfterOneTick - heldAfterAuction;
+        Check("RF A011 H3 citizen shares do not resurrect within one tick",
+            refill <= gap * 0.5d,
+            "拍卖后一拍回填超过缺口一半（复活特征）：gap=" + gap.ToString("0.##")
+                + " refill=" + refill.ToString("0.##"));
+
+        for (int day = 33; day <= 35; day++)
+        {
+            ExchangeStore.ApplyCityTick(MetricsAt(day, day * 8, 0L), BuildOptions());
+        }
+
+        double heldAfterTicks = TotalCitizenHeldQuantity();
+        Check("RF A011 H3 consecutive ticks refill only gradually",
+            heldAfterTicks < heldBefore * 0.999d,
+            "连续数拍回填至原位（复活性恢复）: before=" + heldBefore.ToString("0.##")
+                + " after=" + heldAfterTicks.ToString("0.##") + ")");
+    }
+
+    private static double TotalCitizenHeldQuantity()
+    {
+        ExchangeSnapshot snapshot = ExchangeStore.BuildSnapshot();
+        double total = 0d;
+        for (int i = 0; i < snapshot.Assets.Count; i++)
+        {
+            if (snapshot.Assets[i] != null)
+            {
+                total += snapshot.Assets[i].CitizenHoldingQuantity;
+            }
+        }
+
+        return total;
     }
 }
